@@ -1,5 +1,5 @@
 """NCD ratio analysis, step 2: selection statistics and the candidate target gene lists
-(plans/ncd_ratio_exploration.md, section 4).
+(plans/ncd_pseudo_ratio_exploration.md, section 4).
 
 Statistics per sample and gene, on the tumor cells in which the gene is detected (c + n >= 1), for the genes kept
 by the filter of step 1:
@@ -31,7 +31,7 @@ direction: sign of the median over samples of mean_r_centred (cytoplasmic if > 0
 under which the gene enters list M.
 
 Run from this folder (AIVC-env, a few minutes):  python 2_selection.py [--quick]
-Output: output/1_exploration/ncd_ratio/2_selection/ (emptied first; --quick writes to 2_selection_quick/)
+Output: output/1_exploration/ncd/pseudo_ratio/2_selection/ (emptied first; --quick writes to 2_selection_quick/)
   gene_stats.csv      per sample and gene
   gene_summary.csv    per gene: medians over samples, entry_K and rank under the three rules, direction
   list_v_null.csv, list_v_abs.csv, list_m.csv     the first TOP genes of each list, ranked
@@ -53,7 +53,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # shared subtype_utils.py
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared"))   # shared NCD helpers
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))   # shared subtype_utils.py
 import ncd_ratio_utils as nr
 import subtype_utils as su
 
@@ -61,7 +62,7 @@ TOP = nr.LIST_SIZE_POOL   # genes written to the list files
 SHOW = nr.LIST_SIZE      # list size shown in the figure: the primary list
 GROUP_SIZES = (nr.LIST_SIZE, nr.LIST_SIZE_CHECK)
 SIZES = [250, 500, 750, 1000]
-TARGET_634 = "../../../output/1_exploration/enrichment/overlap_genes_3plus_samples.npy"
+TARGET_634 = "../../../../output/1_exploration/enrichment/overlap_genes_3plus_samples.npy"
 LISTS = {"v_null": "V-null", "v_abs": "V-abs", "m": "M"}
 
 
@@ -207,7 +208,7 @@ def main():
             a.text(j, i, str(o[i, j]), ha="center", va="center", color="w" if o[i, j] > o.max() / 2 else "k")
     a.set(title=f"Genes shared by the lists (size {SHOW})")
     fig.tight_layout()
-    fig.savefig(out + "selection_overview.png", dpi=150)
+    fig.savefig(out + "selection_overview.png", dpi=nr.FIG_DPI)
     plt.close(fig)
 
     # summary

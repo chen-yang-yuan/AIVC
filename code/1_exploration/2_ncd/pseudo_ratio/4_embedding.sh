@@ -10,7 +10,7 @@
 #SBATCH --mail-type=END,FAIL
 #SBATCH --mail-user=cyuan36@emory.edu
 
-# NCD ratio analysis, step 4: pooled embedding and clustering (4_embedding.py; plans/ncd_ratio_exploration.md
+# NCD ratio analysis, step 4: pooled embedding and clustering (4_embedding.py; plans/ncd_pseudo_ratio_exploration.md
 # section 5). SLURM array, one task per (gene list, correction, run): 3 x 2 x 4 = 24 tasks, about 596,000 cells each.
 # Task ids: `python3 4_embedding.py --status` prints the table (0-7 primary, 8-15 larger, 16-23 union; within a list
 # zscore then depth; within a correction data, null, half_a, half_b).
@@ -19,18 +19,18 @@
 #   data/<sample>/processed_data/{cytoplasmic,nuclear}_expression_matrix.npz, cell_ids.npy, gene_ids.npy and
 #   data/<sample>/intermediate_data/adata.h5ad of the five samples (already there from the earlier jobs),
 #   data/_utils/gene_biotype.csv (comes with git),
-#   output/1_exploration/ncd_ratio/3_audit/target_genes.npy and target_genes_union.npy (`make ncd-push`, local),
+#   output/1_exploration/ncd/pseudo_ratio/3_audit/target_genes.npy and target_genes_union.npy (`make ncd-push`, local),
 #   code: 4_embedding.py, ncd_ratio_utils.py (git).
 #
 # Steps
 #   1  local, repo root:  make push
 #   2  HGCC:              cd ~/hulab/projects/AIVC && git pull
 #   3  local, repo root:  make ncd-push-dry ; make ncd-push
-#   4  HGCC:              cd ~/hulab/projects/AIVC/code/1_exploration/2_ncd_ratio && sbatch 4_embedding.sh
+#   4  HGCC:              cd ~/hulab/projects/AIVC/code/1_exploration/2_ncd/pseudo_ratio && sbatch 4_embedding.sh
 #   5  HGCC:              squeue -u $USER ; tail logs/ncd_ratio_4_embedding_<job>_<task>.out
 #   6  HGCC:              python3 4_embedding.py --status        (after: conda activate preprocessing-env)
 #   7  HGCC, if a task failed:  sbatch --array=<ids> 4_embedding.sh      (complete tasks are skipped)
-#   8  local, repo root:  make ncd-pull-dry ; make ncd-pull      -> output/1_exploration/ncd_ratio/4_embedding/
+#   8  local, repo root:  make ncd-pull-dry ; make ncd-pull      -> output/1_exploration/ncd/pseudo_ratio/4_embedding/
 # A complete task is skipped; add --force to the python call below to recompute.
 
 set -euo pipefail
@@ -40,7 +40,7 @@ module load miniconda3
 eval "$(conda shell.bash hook)"
 conda activate preprocessing-env
 
-cd ~/hulab/projects/AIVC/code/1_exploration/2_ncd_ratio
+cd ~/hulab/projects/AIVC/code/1_exploration/2_ncd/pseudo_ratio
 mkdir -p logs
 
 echo "Host: $(hostname)"
@@ -55,9 +55,9 @@ export MKL_NUM_THREADS=$SLURM_CPUS_PER_TASK
 export NUMBA_NUM_THREADS=$SLURM_CPUS_PER_TASK
 
 # inputs
-for f in ../../../output/1_exploration/ncd_ratio/3_audit/target_genes.npy \
-         ../../../output/1_exploration/ncd_ratio/3_audit/target_genes_union.npy \
-         ../../../data/_utils/gene_biotype.csv; do
+for f in ../../../../output/1_exploration/ncd/pseudo_ratio/3_audit/target_genes.npy \
+         ../../../../output/1_exploration/ncd/pseudo_ratio/3_audit/target_genes_union.npy \
+         ../../../../data/_utils/gene_biotype.csv; do
     if [ ! -f "$f" ]; then
         echo "Missing $f: run 'git pull' here and 'make ncd-push' locally before submitting"; exit 1
     fi
@@ -65,7 +65,7 @@ done
 for s in Xenium_5K_BC Xenium_5K_OC Xenium_5K_CC Xenium_5K_LC Xenium_5K_Prostate; do
     for f in processed_data/cytoplasmic_expression_matrix.npz processed_data/nuclear_expression_matrix.npz \
              processed_data/cell_ids.npy processed_data/gene_ids.npy intermediate_data/adata.h5ad; do
-        if [ ! -f "../../../data/$s/$f" ]; then echo "Missing data/$s/$f"; exit 1; fi
+        if [ ! -f "../../../../data/$s/$f" ]; then echo "Missing data/$s/$f"; exit 1; fi
     done
 done
 

@@ -1,4 +1,4 @@
-"""NCD ratio analysis: audit of the compartment count matrices the analysis reads (plans/ncd_ratio_exploration.md,
+"""NCD ratio analysis: audit of the compartment count matrices the analysis reads (plans/ncd_pseudo_ratio_exploration.md,
 section 10.8). Not a step of the analysis; it changes no result of steps 0 to 3.
 
 The matrices data/<sample>/processed_data/{cytoplasmic,nuclear}_expression_matrix.npz are built by
@@ -23,7 +23,7 @@ code/1_preprocessing/1_clean.ipynb and code/2_outcome/1_split_expression.ipynb. 
 Run from this folder (AIVC-env, about 4 min):  python check_upstream.py [--quick] [--keep-cache]
 Needs: raw_data/transcripts.parquet, intermediate_data/adata.h5ad and the processed_data matrices of the five
 samples; the outputs of steps 1 and 3 (filtered_genes.npy, target_genes.npy).
-Output: output/1_exploration/ncd_ratio/upstream_check/ (emptied first; --quick: first sample, part of the raw file,
+Output: output/1_exploration/ncd/shared/upstream_check/ (emptied first; --quick: first sample, part of the raw file,
 written to upstream_check_quick/)
   rebuild_check.csv      A, per sample
   qv_by_compartment.csv, qv_by_gene.csv      B
@@ -65,7 +65,7 @@ QUICK_GROUPS = 12
 def rebuild(sample, cells, genes, quick):
     """Nuclear and cytoplasmic count matrices of the tumor cells from the raw 10x transcripts, split by quality:
     {(compartment, quality): csr}, compartment in 'n', 'c', quality in 'hi' (qv >= QV_MIN), 'lo'."""
-    pf = pq.ParquetFile(f"../../../data/{sample}/raw_data/transcripts.parquet")
+    pf = pq.ParquetFile(f"../../../../data/{sample}/raw_data/transcripts.parquet")
     cell_set, gene_set = pa.array(list(cells), type=pa.large_string()), pa.array(list(genes), type=pa.large_string())
     G = len(genes)
     keys = {k: [] for k in [("n", "hi"), ("n", "lo"), ("c", "hi"), ("c", "lo")]}
@@ -137,7 +137,7 @@ def main():
     for sample in samples:
         s = nr.short(sample)
         Xc, Xn, cells, genes = nr.load_counts(sample, all_cells=True, all_genes=True)
-        ad = anndata.read_h5ad(f"../../../data/{sample}/intermediate_data/adata.h5ad", backed="r")
+        ad = anndata.read_h5ad(f"../../../../data/{sample}/intermediate_data/adata.h5ad", backed="r")
         tumor = np.where((ad.obs["cell_type_merged"] == "Malignant cell").values)[0]
         obs = ad.obs.iloc[tumor]
         assert (obs["cell_id"].astype(str).values == cells).all() and len(set(cells)) == len(cells), "cell ids do not match the AnnData"
@@ -312,7 +312,7 @@ def main():
         a.set(xlabel="rank in V-abs, all tumor cells", ylabel=f"rank in V-abs, {v}",
               title=f"{'cells removed' if v == REMOVED else v}: {int(r_[f'v_abs_{nr.LIST_SIZE}_shared_with_reference'])} of {nr.LIST_SIZE} genes shared")
     fig.tight_layout()
-    fig.savefig(out + "upstream_overview.png", dpi=150)
+    fig.savefig(out + "upstream_overview.png", dpi=nr.FIG_DPI)
     plt.close(fig)
 
     # ---- summary

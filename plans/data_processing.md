@@ -124,11 +124,11 @@ every cell and carries most of the granule-associated signal. This feeds the out
   and below the nucleus counts as nuclear. Per tumor cell the nuclear share of the counts follows the nucleus
   share of the cell area (correlation 0.81 to 0.89 by sample).
 - The compartment matrices of the five carcinoma samples were rebuilt from `raw_data/transcripts.parquet` on
-  2026-11-18 (`code/1_exploration/2_ncd_ratio/check_upstream.py`): identical in every entry; with Q20 the sum
+  2026-11-18 (`code/1_exploration/2_ncd/shared/check_upstream.py`): identical in every entry; with Q20 the sum
   of the two matrices equals `adata.X`. 10 to 17 % of the tumor-cell transcripts are below Q20, equally in both
-  compartments. Details: `plans/ncd_ratio_exploration.md` §10.8.
+  compartments. Details: `plans/ncd_pseudo_ratio_exploration.md` §10.8.
 - `data/_utils/gene_biotype.csv` (2026-11-18): Ensembl biotype of the 5001 panel genes (release 116, through
-  mygene.info; `code/1_exploration/2_ncd_ratio/gene_biotype.py`). 4972 are protein-coding; 26 long non-coding RNAs,
+  mygene.info; `code/1_exploration/2_ncd/shared/gene_biotype.py`). 4972 are protein-coding; 26 long non-coding RNAs,
   IGHE, TRDC and CBSL are not. The NCD ratio analysis uses the protein-coding genes only; earlier stages used all.
 - The compartment matrices are built from all decoded transcripts: `1_clean` drops the raw `qv` column, so the
   QV >= 20 filter that 10x applies to `cell_feature_matrix.h5` is not applied to `nuclear/cytoplasmic_expression_matrix`.

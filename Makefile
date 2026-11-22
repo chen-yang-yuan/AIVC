@@ -103,14 +103,16 @@ enrich-push-dry:
 	  "$(LOCAL_OUT)/$(ENRICH_SUBDIR)"/ \
 	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(ENRICH_SUBDIR)"/
 
-# NCD ratio analysis, step 4 (code/1_exploration/2_ncd_ratio/4_embedding.sh).
-# ncd-push: the gene lists the HGCC job needs (outputs of steps 1 and 3) -> HGCC.
-# ncd-pull: the results of the job, output/1_exploration/ncd_ratio/4_embedding/ -> local (local files that are
+# NCD analysis with the pseudo-count ratio, step 4 (code/1_exploration/2_ncd/pseudo_ratio/4_embedding.sh).
+# ncd-push: the gene lists the HGCC job needs (shared/1_filter/ and pseudo_ratio/3_audit/) -> HGCC.
+# ncd-pull: the results of the job, output/1_exploration/ncd/pseudo_ratio/4_embedding/ -> local (local files that are
 #           newer than the HGCC copy are kept).
-NCD_SUBDIR := 1_exploration/ncd_ratio
-NCD_PUSH_FILTER := --include='/1_filter/' --include='/1_filter/filtered_genes.npy' \
-                   --include='/3_audit/' --include='/3_audit/target_genes.npy' \
-                   --include='/3_audit/target_genes_union.npy' --exclude='*'
+NCD_SUBDIR := 1_exploration/ncd
+NCD_SCORE := pseudo_ratio
+NCD_PUSH_FILTER := --include='/shared/' --include='/shared/1_filter/' --include='/shared/1_filter/filtered_genes.npy' \
+                   --include='/$(NCD_SCORE)/' --include='/$(NCD_SCORE)/3_audit/' \
+                   --include='/$(NCD_SCORE)/3_audit/target_genes.npy' \
+                   --include='/$(NCD_SCORE)/3_audit/target_genes_union.npy' --exclude='*'
 ncd-push:
 	@ssh $(HGCC_USER)@$(HGCC_HOST) "mkdir -p '$(REMOTE_OUT)/$(NCD_SUBDIR)'"
 	rsync $(RSYNC_FAST) $(NCD_PUSH_FILTER) \
@@ -123,16 +125,16 @@ ncd-push-dry:
 	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)"/
 
 ncd-pull:
-	@mkdir -p "$(LOCAL_OUT)/$(NCD_SUBDIR)/4_embedding"
+	@mkdir -p "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_SCORE)/4_embedding"
 	rsync $(RSYNC_PULL) \
-	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/4_embedding"/ \
-	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/4_embedding"/
+	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_SCORE)/4_embedding"/ \
+	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_SCORE)/4_embedding"/
 
 ncd-pull-dry:
-	@mkdir -p "$(LOCAL_OUT)/$(NCD_SUBDIR)/4_embedding"
+	@mkdir -p "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_SCORE)/4_embedding"
 	rsync $(RSYNC_PULL) --dry-run \
-	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/4_embedding"/ \
-	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/4_embedding"/
+	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_SCORE)/4_embedding"/ \
+	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_SCORE)/4_embedding"/
 
 # Pull granule_adata.h5ad from HGCC -> local data
 pull_granule_data:

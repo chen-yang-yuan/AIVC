@@ -3,8 +3,9 @@
 reuses the label vocabulary and colours.
 
 Location: this file is in code/1_exploration/ and is shared by the two analyses in its subfolders. The notebooks
-above and stress_figures.py are in 1_cytoplasmic/; 2_ncd_ratio/ uses the program dictionary (CURATED_PROGRAMS) and
-the GMT reader (read_gmt). Users add the parent folder to the import path first (sys.path.insert(0, "..")).
+above and stress_figures.py are in 1_cytoplasmic/; the NCD scripts in 2_ncd/shared/ and 2_ncd/pseudo_ratio/ use the program dictionary
+(CURATED_PROGRAMS) and the GMT reader (read_gmt). Users add this folder to the import path first (".." from
+1_cytoplasmic/, "../.." from the subfolders of 2_ncd/).
 
 The notebooks cluster tumor cells on the depth-corrected expression of the 634 cytoplasm-enriched genes in one
 compartment (cytoplasmic, or nuclear in the nuclear pooled notebook; see COMPARTMENT; embedding from 2_embedding.py /

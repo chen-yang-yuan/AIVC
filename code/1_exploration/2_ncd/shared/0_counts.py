@@ -1,4 +1,4 @@
-"""NCD ratio analysis, step 0: counts check and choice of N (plans/ncd_ratio_exploration.md, sections 3 and 7).
+"""NCD ratio analysis, step 0: counts check and choice of N (plans/ncd_pseudo_ratio_exploration.md, sections 3 and 7).
 
 How sparse is the ratio score r = log2((c + 1) / (n + 1)) on the tumor cells of the five samples, and how many of
 the most expressed genes (N) should the gene filter keep?
@@ -20,7 +20,7 @@ Decision after the review of the run (2026-11-18): 2000, 2500 and 3000 are all r
 with N = 3000 (ncd_ratio_utils.N_FILTER), which the summary and the figure mark next to the value of the rule.
 
 Run from this folder (AIVC-env, about 40 s):  python 0_counts.py [--quick]
-Output: output/1_exploration/ncd_ratio/0_counts/ (emptied first; --quick writes to 0_counts_quick/).
+Output: output/1_exploration/ncd/shared/0_counts/ (emptied first; --quick writes to 0_counts_quick/).
 """
 import argparse
 import os
@@ -37,7 +37,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # shared subtype_utils.py
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))   # shared subtype_utils.py
 import ncd_ratio_utils as nr
 import subtype_utils as su
 
@@ -48,7 +48,7 @@ WINDOW = 250
 KEEP_SHARE = 0.90
 ROUND = 500
 CAP = 5   # counts are capped at CAP in the (c, n) table
-TARGET_634 = "../../../output/1_exploration/enrichment/overlap_genes_3plus_samples.npy"
+TARGET_634 = "../../../../output/1_exploration/enrichment/overlap_genes_3plus_samples.npy"
 TOTAL_BINS = ["1", "2", "3-4", "5+"]
 
 
@@ -247,7 +247,7 @@ def main():
     a.set(xlabel="N", ylabel="share of the group's coding panel genes kept", title="Known gene groups kept by the filter")
     a.legend(frameon=False, fontsize=6, ncol=2)
     fig.tight_layout()
-    fig.savefig(out + "counts_overview.png", dpi=150)
+    fig.savefig(out + "counts_overview.png", dpi=nr.FIG_DPI)
     plt.close(fig)
 
     # summary

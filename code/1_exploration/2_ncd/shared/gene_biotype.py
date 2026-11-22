@@ -1,4 +1,4 @@
-"""NCD ratio analysis: biotype of the panel genes (plans/ncd_ratio_exploration.md, section 2).
+"""NCD ratio analysis: biotype of the panel genes (plans/ncd_pseudo_ratio_exploration.md, section 2).
 
 The analysis uses protein-coding genes only. This script looks up the biotype of the 5001 panel genes and writes
 data/_utils/gene_biotype.csv, which ncd_ratio_utils.coding_genes reads.
@@ -49,7 +49,7 @@ def ensembl_type(hit, ensembl_id=None):
 
 
 def main():
-    var = anndata.read_h5ad(f"../../../data/{nr.SAMPLES[0]}/intermediate_data/adata.h5ad", backed="r").var
+    var = anndata.read_h5ad(f"../../../../data/{nr.SAMPLES[0]}/intermediate_data/adata.h5ad", backed="r").var
     table = pd.DataFrame({"gene": var.index.astype(str), "ensembl_id": var["gene_ids"].astype(str).values})
     with urllib.request.urlopen(SERVER + "/metadata", timeout=60) as r:
         release = json.loads(r.read())["src"]["ensembl"]["version"]

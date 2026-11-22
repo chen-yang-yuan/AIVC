@@ -8,14 +8,14 @@
 #SBATCH --partition=nodes
 
 # NCD ratio analysis, step 3: audit of the candidate gene lists V-null and V-abs (3_audit.py;
-# plans/ncd_ratio_exploration.md section 4.5). Runs locally in AIVC-env in about 5 min; this wrapper exists for HGCC.
+# plans/ncd_pseudo_ratio_exploration.md section 4.5). Runs locally in AIVC-env in about 5 min; this wrapper exists for HGCC.
 # Needs: the compartment matrices, cell_ids.npy and gene_ids.npy of the five samples (data/<sample>/processed_data/),
-#   output/1_exploration/ncd_ratio/1_filter/filtered_genes.npy (step 1),
-#   output/1_exploration/ncd_ratio/2_selection/gene_stats.csv and gene_summary.csv (step 2),
+#   output/1_exploration/ncd/shared/1_filter/filtered_genes.npy (step 1),
+#   output/1_exploration/ncd/pseudo_ratio/2_selection/gene_stats.csv and gene_summary.csv (step 2),
 #   data/_utils/hallmark_pathways_filtered.gmt,
 #   data/_utils/gene_biotype.csv (protein-coding genes; written once by gene_biotype.py, needs the network),
 #   code: 3_audit.py, ncd_ratio_utils.py, ../subtype_utils.py
-# Submit from this folder:  sbatch 3_audit.sh      -> output/1_exploration/ncd_ratio/3_audit/ (emptied first)
+# Submit from this folder:  sbatch 3_audit.sh      -> output/1_exploration/ncd/pseudo_ratio/3_audit/ (emptied first)
 
 set -euo pipefail
 
@@ -24,7 +24,7 @@ module load miniconda3
 eval "$(conda shell.bash hook)"
 conda activate preprocessing-env
 
-cd ~/hulab/projects/AIVC/code/1_exploration/2_ncd_ratio
+cd ~/hulab/projects/AIVC/code/1_exploration/2_ncd/pseudo_ratio
 mkdir -p logs
 
 echo "Host: $(hostname)"

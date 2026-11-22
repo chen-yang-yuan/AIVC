@@ -1,6 +1,6 @@
 # Nucleocytoplasmic discordance (NCD) of the target genes: substates and stress (residual model, STALE)
 
-> **Stale since 2026-11-18. Superseded by `plans/ncd_ratio_exploration.md`.** The advisor judged the model of
+> **Stale since 2026-11-18. Superseded by `plans/ncd_pseudo_ratio_exploration.md`.** The advisor judged the model of
 > this analysis wrong: the per-cell scale kappa (§3.1) may be biology, and removing it leaves an uninformative
 > residual. The NCD analysis restarts with the cytoplasm-to-nucleus ratio. The numbers below are correct for the
 > residual model; its conclusions (§6 to §8) are not the current position of the project. The text below is
@@ -965,4 +965,4 @@ Open:
 - 2026-11-18 (stale): the advisor judged the residual model wrong (the per-cell scale may be biology). Document
   renamed from `ncd_exploration.md` and marked stale; scripts moved to `code/1_exploration/old/ncd_residual/`,
   outputs and logs to `output/1_exploration/old/ncd_residual/`. The analysis restarts with the ratio score in
-  `plans/ncd_ratio_exploration.md`. No number of this document was changed.
+  `plans/ncd_pseudo_ratio_exploration.md`. No number of this document was changed.

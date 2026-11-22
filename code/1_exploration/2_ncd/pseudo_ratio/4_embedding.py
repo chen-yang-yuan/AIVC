@@ -1,4 +1,4 @@
-"""NCD ratio analysis, step 4: pooled embedding and clustering (plans/ncd_ratio_exploration.md, section 5).
+"""NCD ratio analysis, step 4: pooled embedding and clustering (plans/ncd_pseudo_ratio_exploration.md, section 5).
 
 Embeds and clusters the tumor cells of the five samples on the ratio score r = log2((c + 1) / (n + 1)) of a target
 gene list, pooled after a correction within each sample. Heavy: runs on HGCC as a SLURM array (4_embedding.sh), one
@@ -9,6 +9,9 @@ task per combination of
   run         data, null, half_a, half_b
 
 = 3 x 2 x 4 = 24 tasks (task id = index in TASKS, list slowest; `python 4_embedding.py --status` prints them).
+Run on HGCC on 2026-11-19: 20 to 43 min per task (16 CPUs, 64 GB), 4.8 GB of results in total. The review of the
+tasks is 4_review.py (local). Chosen after it for the later steps: list primary (ncd_ratio_utils.CHOSEN_LIST).
+The correction is decided after step 5 (5_annotation.py), which annotates the primary list under both corrections.
 
 Procedure of one task
 1. Per sample: cells of the analysis and protein-coding genes (ncd_ratio_utils.load_counts); counts of the genes of
@@ -36,7 +39,7 @@ Procedure of one task
    non-zero scores lie far out, so the check reports the share of clipped scores and the mean, SD and slope after
    clipping.
 
-Output: output/1_exploration/ncd_ratio/4_embedding/<list>/<correction>/<run>/   (--quick: 4_embedding_quick/)
+Output: output/1_exploration/ncd/pseudo_ratio/4_embedding/<list>/<correction>/<run>/   (--quick: 4_embedding_quick/)
   cells.csv.gz              per cell: sample, cell_id, coordinates, areas, depth, nuclear share, detected genes of
                             the list, UMAP, cluster at each resolution (cluster_r<resolution>)
   pca.npy, pca_variance.csv cells x N_COMPS_PCA (float32, order of cells.csv.gz); variance ratio per PC
@@ -57,6 +60,7 @@ Usage (from this folder):
 """
 import argparse
 import os
+import sys
 import shutil
 import time
 import warnings
@@ -69,6 +73,7 @@ import pandas as pd
 import scanpy as sc
 from scipy import sparse
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared"))   # shared NCD helpers
 import ncd_ratio_utils as nr
 
 sc.settings.verbosity = 0
@@ -125,7 +130,7 @@ def sample_part(j, sample, genes_list, correction, run, quick_cells):
     R = sparse.csr_matrix((r, (rows, cols)), shape=(len(cells), G))
     D = sparse.csr_matrix((np.ones(len(rows), np.float32), (rows, cols)), shape=(len(cells), G))   # detected pairs
 
-    ad = anndata.read_h5ad(f"../../../data/{sample}/intermediate_data/adata.h5ad", backed="r")
+    ad = anndata.read_h5ad(f"../../../../data/{sample}/intermediate_data/adata.h5ad", backed="r")
     obs = ad.obs[["cell_id"] + OBS_COLS].copy()
     obs["cell_id"] = obs["cell_id"].astype(str)
     obs = obs.set_index("cell_id").reindex(cells)

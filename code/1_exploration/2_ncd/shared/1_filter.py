@@ -1,4 +1,4 @@
-"""NCD ratio analysis, step 1: gene filter (plans/ncd_ratio_exploration.md, sections 3 and 7).
+"""NCD ratio analysis, step 1: gene filter (plans/ncd_pseudo_ratio_exploration.md, sections 3 and 7).
 
 Genes: the protein-coding panel genes; cells: tumor cells with at least one nuclear transcript (ncd_ratio_utils).
 Rule: a gene is kept if it is in the top N_FILTER by mean count per cell (cytoplasmic + nuclear) in at least
@@ -9,7 +9,7 @@ Input: the per-gene table of step 0 (0_counts/gene_table.csv, full run), so that
 construction. Run 0_counts.py first.
 
 Run from this folder (AIVC-env, a few seconds):  python 1_filter.py
-Output: output/1_exploration/ncd_ratio/1_filter/ (emptied first)
+Output: output/1_exploration/ncd/shared/1_filter/ (emptied first)
   filtered_genes.npy             the kept genes in panel order (read by ncd_ratio_utils.load_filtered_genes)
   gene_filter.csv                all protein-coding panel genes: kept or not, ranks and counts per sample
   dropped_sample_specific.csv    genes not kept although in the top N_FILTER of one or two samples
@@ -31,11 +31,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # shared subtype_utils.py
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))   # shared subtype_utils.py
 import ncd_ratio_utils as nr
 import subtype_utils as su
 
-TARGET_634 = "../../../output/1_exploration/enrichment/overlap_genes_3plus_samples.npy"
+TARGET_634 = "../../../../output/1_exploration/enrichment/overlap_genes_3plus_samples.npy"
 PER_SAMPLE = ["rank", "mean_count", "detection_rate", "cells_ge2", "cytoplasmic_fraction", "mean_r_detected"]
 STRONG_RANKS = [500, 1000]   # a dropped gene is reported as strongly sample-specific below these ranks
 
@@ -139,7 +139,7 @@ def main():
           title="Compartment balance of the kept genes")
     a.legend(frameon=False)
     fig.tight_layout()
-    fig.savefig(out + "filter_overview.png", dpi=150)
+    fig.savefig(out + "filter_overview.png", dpi=nr.FIG_DPI)
     plt.close(fig)
 
     # summary

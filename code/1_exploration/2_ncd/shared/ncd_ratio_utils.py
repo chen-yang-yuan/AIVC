@@ -1,4 +1,4 @@
-"""Shared helpers of the NCD ratio analysis (plans/ncd_ratio_exploration.md).
+"""Shared helpers of the NCD ratio analysis (plans/ncd_pseudo_ratio_exploration.md).
 
 Score of gene g in cell i, c = cytoplasmic count, n = nuclear count:
 
@@ -9,7 +9,8 @@ r = 0 for an empty pair and for a balanced pair, r > 0 more cytoplasmic, r < 0 m
 Contents: the constants of the analysis (gene filter, null, list size, chosen list), loading of the counts and of
 the outputs of earlier steps, the score, the count-preserving null, the selection statistics (pair_stats) and the
 ranking rules of the candidate lists (ranks_desc, third_best, entry_ranks, top_genes), and for step 4 the embedding
-constants and the per-sample correction of the score (correct_within_sample).
+constants, the per-sample correction of the score (correct_within_sample) and the list chosen after its review
+(CHOSEN_LIST).
 
 The compartment matrices of processed_data/ hold the tumor cells (rows, order of
 cell_ids.npy) x the 5001 panel genes (columns, order of gene_ids.npy) with all decoded transcripts (no Q20 filter).
@@ -28,9 +29,12 @@ import numpy as np
 from scipy import sparse
 
 SAMPLES = ["Xenium_5K_BC", "Xenium_5K_OC", "Xenium_5K_CC", "Xenium_5K_LC", "Xenium_5K_Prostate"]
-OUT_ROOT = "../../../output/1_exploration/ncd_ratio/"
-UTILS_PATH = "../../../data/_utils/"
+OUT_ROOT = "../../../../output/1_exploration/ncd/"
+SCORE = "pseudo_ratio"   # subfolder of OUT_ROOT for the steps that depend on the score (the raw ratio: "raw_ratio")
+SHARED_STEPS = ("0_counts", "1_filter", "upstream_check")   # steps without a score, in OUT_ROOT/shared/
+UTILS_PATH = "../../../../data/_utils/"
 SEED = 0
+FIG_DPI = 300   # resolution of every saved figure, also the diagnostic ones (as in the cytoplasmic analysis)
 QUICK_CELLS = 20000
 N_FILTER = 3000   # gene filter: genes in the top N_FILTER by expression in tumor cells in >= MIN_SAMPLES samples (step 0)
 MIN_SAMPLES = 3    # a gene must qualify in at least this many of the five samples
@@ -52,6 +56,10 @@ N_PCS = 30          # PCs used for the neighbours
 N_NEIGHBORS = 30
 SCALE_MAX = 10.0    # corrected scores are clipped at +- SCALE_MAX
 RES_GRID = [0.5, 0.8, 1.0, 1.2, 1.5]   # clustering resolutions
+# List chosen after the review of step 4 (4_review.py; decided by the user 2026-11-19; reasons in the plan document,
+# sections 8 and 10.9). The later steps use this list only. The correction is NOT chosen: the review favoured depth,
+# the user reopened the choice on 2026-11-20; step 5 (5_annotation.py) runs both and the decision follows it.
+CHOSEN_LIST = "primary"        # V-abs first 500
 L2 = float(np.log2(3.0))   # |r| of a pair with two transcripts in one compartment
 BIG = 1 << 21   # packs (nuclear, cytoplasmic) counts of one pair into one integer
 
@@ -61,8 +69,9 @@ def short(sample):
 
 
 def step_dir(name, quick=False):
-    """Output folder of a step; a quick run writes to <name>_quick/."""
-    return os.path.join(OUT_ROOT, name + ("_quick" if quick else "")) + "/"
+    """Output folder of a step: OUT_ROOT/shared/<name>/ for a step without a score, OUT_ROOT/<SCORE>/<name>/ otherwise;
+    a quick run writes to <name>_quick/."""
+    return os.path.join(OUT_ROOT, "shared" if name in SHARED_STEPS else SCORE, name + ("_quick" if quick else "")) + "/"
 
 
 def coding_genes():
@@ -78,7 +87,7 @@ def load_counts(sample, quick_cells=None, rng=None, all_cells=False, all_genes=F
     every tumor cell. Genes: the protein-coding panel genes, in panel order; all_genes=True returns the whole panel.
     The two flags are used by check_upstream.py only. The cell rule counts the transcripts of all panel genes.
     quick_cells: random subsample of the cells for development runs, drawn after the removal."""
-    processed = f"../../../data/{sample}/processed_data/"
+    processed = f"../../../../data/{sample}/processed_data/"
     genes = np.load(processed + "gene_ids.npy", allow_pickle=True).astype(str)
     cells = np.load(processed + "cell_ids.npy", allow_pickle=True).astype(str)
     Xc = sparse.load_npz(processed + "cytoplasmic_expression_matrix.npz").tocsr()

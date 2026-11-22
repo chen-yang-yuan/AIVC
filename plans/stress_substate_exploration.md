@@ -234,7 +234,12 @@ on 2026-11-08 and the two rule-based labellings are kept apart, for these reason
 
 Everything runs on the pooled cells with spatial block bootstrap (200 um tiles within sample, B = 100) for every
 CI and block folds for every cross-validation. 28 axes: 20 expression-free (`env`), 5 canonical signature scores
-(`signature`), 3 other (8-TF rule, granule count, SG transcripts in granules). Low depth cells are dropped from
+(`signature`), 3 other (8-TF rule, granule count, SG transcripts in granules). Known issue (found 2026-11-21, not
+corrected): `stress_utils.block_resample` draws the blocks over all samples together, not within sample, because
+it reads the sample from the block id as the text before the first "_", which is "Xenium" for every block. The
+intervals below were computed this way. On the cells of the NCD analysis the intervals with blocks drawn within
+sample are about as wide (median width of the log2 OR intervals 0.132 against 0.137, cytoplasmic substates;
+`plans/ncd_pseudo_ratio_exploration.md` §10.12). Low depth cells are dropped from
 the label analyses (cytoplasmic n = 606,329; nuclear n = 570,991); Stroma border and Myeloid border are dropped
 from the axes that define them. Two correspondence approaches run side by side:
 
@@ -612,3 +617,6 @@ related to stress" is supported as a counts-plus-localisation effect until the t
   document are now in `code/1_exploration/1_cytoplasmic/` (names unchanged; `subtype_utils.py` stays one level up
   and is shared with the NCD analysis; relative paths in the scripts are now `../../../`). No analysis was changed
   or rerun.
+- 2026-11-21 (found in step 6 of the NCD ratio analysis): the block bootstrap of this analysis pools the samples
+  (`stress_utils.block_resample`, see §5). Code and results are unchanged; whether to correct it and rerun the
+  notebook is open. The NCD analysis uses its own resampling within sample.

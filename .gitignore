@@ -37,5 +37,6 @@ __pycache__/
 *.log
 # Fig. 1 exploration: SLURM logs and notebook test copies
 code/1_exploration/*/logs/
+code/1_exploration/*/*/logs/
 code/2_exploration/logs/
 code/2_exploration/_test_*.ipynb

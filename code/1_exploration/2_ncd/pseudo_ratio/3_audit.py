@@ -1,4 +1,4 @@
-"""NCD ratio analysis, step 3: audit of the candidate target gene lists (plans/ncd_ratio_exploration.md, section 4.5).
+"""NCD ratio analysis, step 3: audit of the candidate target gene lists (plans/ncd_pseudo_ratio_exploration.md, section 4.5).
 
 Compares the two variation lists of step 2 at the size of the primary list (ncd_ratio_utils.LIST_SIZE = 500; the
 larger nested list LIST_SIZE_CHECK = 1000 is reported next to it): V-null (variance of r above the counting null)
@@ -26,7 +26,7 @@ genes are the primary list, flag in_primary_list), read by ncd_ratio_utils.load_
 
 Run from this folder (AIVC-env, about 5 min):  python 3_audit.py [--quick]
 Needs: output of steps 1 and 2 (1_filter/filtered_genes.npy, 2_selection/gene_stats.csv, gene_summary.csv).
-Output: output/1_exploration/ncd_ratio/3_audit/ (emptied first; --quick writes to 3_audit_quick/)
+Output: output/1_exploration/ncd/pseudo_ratio/3_audit/ (emptied first; --quick writes to 3_audit_quick/)
   set_profile.csv       one row per gene set: size, direction, expression, statistics, surface / secreted share,
                         reliability, stability
   overlap.csv, groups.csv, reproducibility.csv, stability.csv, expression_dependence.csv
@@ -54,7 +54,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import hypergeom, spearmanr
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))   # shared subtype_utils.py
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared"))   # shared NCD helpers
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))   # shared subtype_utils.py
 import ncd_ratio_utils as nr
 import subtype_utils as su
 
@@ -411,7 +412,7 @@ def main():
     a.set(xlabel="log10 detection rate (median over samples)", ylabel="reliability minus its null", title="Reliability against expression")
     a.legend(frameon=False, markerscale=3, loc="lower left")
     fig.tight_layout()
-    fig.savefig(out + "audit_overview.png", dpi=150)
+    fig.savefig(out + "audit_overview.png", dpi=nr.FIG_DPI)
     plt.close(fig)
 
     # ---- summary
