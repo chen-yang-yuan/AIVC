@@ -13,7 +13,7 @@
 #   output/1_exploration/ncd/shared/1_filter/filtered_genes.npy (step 1), 0_counts/gene_table.csv (step 0, for a check),
 #   data/_utils/hallmark_pathways_filtered.gmt, output/1_exploration/enrichment/overlap_genes_3plus_samples.npy,
 #   data/_utils/gene_biotype.csv (protein-coding genes; written once by gene_biotype.py, needs the network),
-#   code: 2_selection.py, ncd_ratio_utils.py, ../subtype_utils.py
+#   code: 2_selection.py, ../shared/ncd_ratio_utils.py, ../../subtype_utils.py
 # Submit from this folder:  sbatch 2_selection.sh      -> output/1_exploration/ncd/pseudo_ratio/2_selection/ (emptied first)
 
 set -euo pipefail

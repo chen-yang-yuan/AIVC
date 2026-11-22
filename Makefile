@@ -8,6 +8,7 @@
         data-push-Xenium data-push out-pull data-push-dry out-pull-dry \
         enrich-push enrich-push-dry \
         ncd-push ncd-push-dry ncd-pull ncd-pull-dry \
+        ncd-raw-push ncd-raw-push-dry ncd-raw-pull ncd-raw-pull-dry \
         env-check env-create env-update env-recreate
 
 # ----------------------------
@@ -135,6 +136,36 @@ ncd-pull-dry:
 	rsync $(RSYNC_PULL) --dry-run \
 	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_SCORE)/4_embedding"/ \
 	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_SCORE)/4_embedding"/
+
+# NCD analysis with the raw ratio, step 4R (code/1_exploration/2_ncd/raw_ratio/4_embedding.sh).
+# ncd-raw-push: the gene lists the HGCC job needs (shared/1_filter/ and raw_ratio/3_audit/) -> HGCC.
+# ncd-raw-pull: the results of the job, output/1_exploration/ncd/raw_ratio/4_embedding/ -> local (local files that
+#               are newer than the HGCC copy are kept).
+NCD_RAW := raw_ratio
+NCD_RAW_PUSH_FILTER := --include='/shared/' --include='/shared/1_filter/' --include='/shared/1_filter/filtered_genes.npy' \
+                       --include='/$(NCD_RAW)/' --include='/$(NCD_RAW)/3_audit/' \
+                       --include='/$(NCD_RAW)/3_audit/target_genes.npy' --exclude='*'
+ncd-raw-push:
+	@ssh $(HGCC_USER)@$(HGCC_HOST) "mkdir -p '$(REMOTE_OUT)/$(NCD_SUBDIR)'"
+	rsync $(RSYNC_FAST) $(NCD_RAW_PUSH_FILTER) \
+	  "$(LOCAL_OUT)/$(NCD_SUBDIR)"/ \
+	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)"/
+
+ncd-raw-push-dry:
+	rsync $(RSYNC_FAST) --dry-run $(NCD_RAW_PUSH_FILTER) \
+	  "$(LOCAL_OUT)/$(NCD_SUBDIR)"/ \
+	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)"/
+
+ncd-raw-pull:
+	@mkdir -p "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_RAW)/4_embedding"
+	rsync $(RSYNC_PULL) \
+	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_RAW)/4_embedding"/ \
+	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_RAW)/4_embedding"/
+
+ncd-raw-pull-dry:
+	rsync $(RSYNC_PULL) --dry-run \
+	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_RAW)/4_embedding"/ \
+	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_RAW)/4_embedding"/
 
 # Pull granule_adata.h5ad from HGCC -> local data
 pull_granule_data:

@@ -32,7 +32,9 @@ EXPR_FOLD = 1.5        # expression marker: fold difference of the detection rat
 J_REPEAT = 0.3         # solid substate: Jaccard with both halves at least this
 J_NULL = 0.1           # solid substate: Jaccard with the null below this
 MIN_SAMPLES_SOLID = 3  # solid substate: samples with at least half their expected share
-LIST_NAMES = {"primary": "V-abs 500", "larger": "V-abs 1000", "union": "union 630"}
+# display names of the gene lists of step 4, of the active score (set by nr.use_score BEFORE this module is imported)
+LIST_NAMES = {"pseudo_ratio": {"primary": "V-abs 500", "larger": "V-abs 1000", "union": "union 630"},
+              "raw_ratio": {"primary": "V-null 500"}}[nr.SCORE]
 TYPES = {"class-marked substate": "#d95f02", "lean band": "#7570b3", "unmarked": "#aaaaaa"}
 APPROACHES = [(l, c) for l in nr.LISTS for c in nr.CORRECTIONS]
 DATA_COLS = ["sample", "cell_id", "global_x", "global_y", "log_depth", "nuclear_share", "umap_1", "umap_2"]

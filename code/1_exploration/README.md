@@ -8,7 +8,7 @@ per analysis; outputs in `output/1_exploration/`.
 | `1_cytoplasmic/` | Cytoplasmic expression: target gene set, tumor-cell substates, stress | `plans/subtype_exploration.md`, `plans/stress_substate_exploration.md` |
 | `2_ncd/shared/` | Nucleocytoplasmic discordance (NCD): the steps that do not depend on the score (counts check, gene filter, audit of the input matrices, gene biotypes) and the helper modules of both NCD analyses | both NCD documents |
 | `2_ncd/pseudo_ratio/` | NCD as the pseudo-count log ratio log2((c + 1) / (n + 1)), steps 2 to 6 | `plans/ncd_pseudo_ratio_exploration.md` |
-| `2_ncd/raw_ratio/` | NCD as the raw ratio c / n with rule-based values, the same steps 2 to 6. Planned; the folder is created with the first script | `plans/ncd_raw_ratio_exploration.md` |
+| `2_ncd/raw_ratio/` | NCD as the raw ratio c / n with rule-based values, analysed on its log2 scale; the same steps 2 to 6 with scripts that mirror `pseudo_ratio/`. Written so far: `2_selection.py` (step 2R, local, 8 min) and `3_audit.py` (step 3R, local, 5 min), `4_embedding.py` + `.sh` (step 4R, HGCC, 8 tasks) and `4_review.py`; chosen list V-null 500 | `plans/ncd_raw_ratio_exploration.md` |
 | `old/` | Archive (first exploration design, first NCD analysis); gitignored, do not run | |
 
 `subtype_utils.py` is shared by the two analyses (gene programs, substate labels and colours, GMT reader). The
@@ -28,7 +28,7 @@ variants) -> `4_pooled.ipynb`, `4_pooled_sample_corrected.ipynb`, `4_pooled_samp
 |---|---|---|
 | `shared/` | `0_counts.py`, `1_filter.py` (steps 0 and 1), `check_upstream.py`, `gene_biotype.py`; helper modules `ncd_ratio_utils.py`, `review_utils.py` (step 4 review), `annotation_utils.py` (step 5), `stress_link_utils.py` (step 6) | `shared/0_counts/`, `shared/1_filter/`, `shared/upstream_check/` |
 | `pseudo_ratio/` | `2_selection.py`, `3_audit.py`, `4_embedding.py` + `.sh`, `4_review.py`, `5_annotation.py`, `6_stress.py` | `pseudo_ratio/2_selection/` to `pseudo_ratio/6_stress/` |
-| `raw_ratio/` (planned) | the same file names as `pseudo_ratio/` | `raw_ratio/2_selection/` to `raw_ratio/6_stress/` |
+| `raw_ratio/` | the same file names as `pseudo_ratio/`; so far `2_selection.py`, `3_audit.py`, `4_embedding.py` (each with `.sh`) and `4_review.py`. Each script calls `ncd_ratio_utils.use_score("raw_ratio")` after the imports | `raw_ratio/2_selection/`, `raw_ratio/3_audit/` (run); later steps to `raw_ratio/6_stress/` |
 
 Run every script from its own folder. The scripts of `pseudo_ratio/` add `../shared` to the import path. Relative
 paths to `data/` and `output/` start with `../../../../`; the output folder of a step comes from
@@ -83,16 +83,38 @@ check (folder `6_stress_quick/`, delete afterwards).
   `../../../output/`).
 - Logs go to `logs/` inside each subfolder (gitignored).
 
-**Folder change of 2026-11-22, to be done once on HGCC.** The outputs moved from `output/1_exploration/ncd_ratio/`
-to `output/1_exploration/ncd/shared/` and `ncd/pseudo_ratio/`. Before the next `make out-pull` or `make ncd-pull`,
-move the folders on HGCC as well (otherwise `out-pull` downloads the 4.8 GB again into the old path):
+**Folder change of 2026-11-22.** The outputs moved from `output/1_exploration/ncd_ratio/` to
+`output/1_exploration/ncd/shared/` and `ncd/pseudo_ratio/`, locally and on HGCC (moved there by the user the same
+day; `make ncd-pull-dry` and `make out-pull-dry` then listed no NCD file to transfer).
 
-```bash
-cd ~/hulab/projects/AIVC && git pull
-cd output/1_exploration
-ls ncd_ratio
-mkdir -p ncd/shared ncd/pseudo_ratio
-mv ncd_ratio/1_filter ncd/shared/
-mv ncd_ratio/3_audit ncd_ratio/4_embedding ncd/pseudo_ratio/
-rmdir ncd_ratio   # fails if something else is left there
-```
+### Raw-ratio steps (`2_ncd/raw_ratio/`)
+
+Run order: steps 0 and 1 in `shared/` (done once for both analyses), then `2_selection.py` (8 min) and `3_audit.py`
+(5 min) in `raw_ratio/`, each from its own folder in `AIVC-env`. `3_audit.py` also reads the pseudo-count ranking
+(`pseudo_ratio/2_selection/gene_summary.csv`) as a reference. Every script calls
+`ncd_ratio_utils.use_score("raw_ratio")` after the imports, which selects the score L (log2 of the raw ratio), the
+output folder `output/1_exploration/ncd/raw_ratio/` and the chosen list. The tables keep the pseudo-count column names
+(`mean_r`, `var_r`, ...) for the statistics of L. The target list is V-null, first 500 genes
+(`ncd_ratio_utils.TARGET_LISTS["raw_ratio"]`, chosen by the user on 2026-11-22; `load_target_genes("primary")`).
+Step 4R is written (below); steps 5R and 6R are not written yet. After a change to a module of `shared/`, run the pseudo-count script that uses
+it with `--quick` before and after and compare the tables.
+
+Step 4R (pooled embedding and clustering on the V-null 500 list) is heavy and runs on HGCC as a SLURM array of 8
+tasks (one gene list x two corrections x data, null and two transcript halves; the pseudo-count step had 24 because
+it ran three gene lists). Both corrections are parallel approaches.
+
+| # | Where | Command |
+|---|---|---|
+| 1 | Local, repo root | `make push` |
+| 2 | HGCC | `cd ~/hulab/projects/AIVC && git pull` |
+| 3 | Local, repo root | `make ncd-raw-push-dry`, then `make ncd-raw-push` (the gene lists of steps 1 and 3R) |
+| 4 | HGCC | `cd ~/hulab/projects/AIVC/code/1_exploration/2_ncd/raw_ratio && sbatch 4_embedding.sh` |
+| 5 | HGCC | `squeue -u $USER`; `tail logs/ncd_raw_4_embedding_<job>_<task>.out` |
+| 6 | HGCC | `conda activate preprocessing-env && python3 4_embedding.py --status` |
+| 7 | HGCC, if a task failed | `sbatch --array=<ids> 4_embedding.sh` (complete tasks are skipped) |
+| 8 | Local, repo root | `make ncd-raw-pull-dry`, then `make ncd-raw-pull` (about 1.6 GB into `output/1_exploration/ncd/raw_ratio/4_embedding/`) |
+| 9 | Local, `2_ncd/raw_ratio/` | `python 4_review.py` (1 min; tables and diagnostic figures in `4_embedding/review/`) |
+
+Task ids: 0 to 3 `zscore`, 4 to 7 `depth`, each data, null, half_a, half_b. `4_review.py` calls
+`ncd_ratio_utils.use_score("raw_ratio")` before it imports `review_utils`, which reads the gene lists of the active
+score at import.

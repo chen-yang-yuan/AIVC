@@ -14,7 +14,7 @@
 #   output/1_exploration/ncd/pseudo_ratio/2_selection/gene_stats.csv and gene_summary.csv (step 2),
 #   data/_utils/hallmark_pathways_filtered.gmt,
 #   data/_utils/gene_biotype.csv (protein-coding genes; written once by gene_biotype.py, needs the network),
-#   code: 3_audit.py, ncd_ratio_utils.py, ../subtype_utils.py
+#   code: 3_audit.py, ../shared/ncd_ratio_utils.py, ../../subtype_utils.py
 # Submit from this folder:  sbatch 3_audit.sh      -> output/1_exploration/ncd/pseudo_ratio/3_audit/ (emptied first)
 
 set -euo pipefail

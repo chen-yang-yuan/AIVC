@@ -45,10 +45,17 @@ data processing, outcome definition and the completed exploratory stage; model i
     corrections; section 5.7, results 10.12) are run and audited. The user keeps the correction open (2026-11-21);
     both sets of results are kept.
   - `plans/ncd_raw_ratio_exploration.md` — the parallel NCD analysis with the raw ratio c / n, requested by the
-    advisor (created 2026-11-22; plan only, no code, no results). Rules (user): empty pair 1, nucleus only 0,
-    cytoplasm only 10, cap 10 on all pairs, cap 5 as sensitivity version. Scope (user): own gene list from the raw
-    ratio, steps 2R to 6R mirroring the pseudo-count steps under both corrections; steps 0 and 1 are shared.
-    Open points in its section 8; every step needs the user's go-ahead.
+    advisor (created 2026-11-22). Rules (user): empty pair 1, nucleus only 0, cytoplasm only 10, cap 10 on all pairs
+    (cap 5 as a check of the rankings only); the analysis runs on L = log2 of the ratio with the floor 1/cap. Same
+    cells, gene filter, steps and code as the pseudo-count analysis (steps 0 and 1 shared; scripts in `raw_ratio/`
+    mirror `pseudo_ratio/` through the score switch `ncd_ratio_utils.use_score`); both corrections in parallel.
+    Steps 2R (gene selection, three candidate lists) and 3R (audit) are run and audited (2026-11-22). Chosen by the
+    user: the V-null list, first 500 (`ncd_ratio_utils.TARGET_LISTS`). The two analyses are kept parallel; the
+    substates of the two scores are NOT compared with each other (user, 2026-11-22). Procedure in its sections 5
+    and 6, decisions in 9, results in 11. Step 4R (`raw_ratio/4_embedding.py` + `.sh`, SLURM array of 8 tasks: one
+    list x two corrections x data, null, two halves; `4_review.py` local) is implemented and tested on a subsample
+    (2026-11-22); the user runs it on HGCC (commands in `code/1_exploration/README.md`). Both corrections are
+    parallel approaches. Steps 5R and 6R need the user's go-ahead.
   - `plans/ncd_exploration_stale_residual_model.md` — STALE (2026-11-18). The first NCD analysis (binomial
     residual with a per-cell shift and scale; negative for 634 and 545 genes). The advisor judged the model
     wrong; kept for reference. Its scripts are in `code/1_exploration/old/ncd_residual/`, its outputs and logs
@@ -69,6 +76,7 @@ make data-push-Xenium    # rsync data/Xenium* -> HGCC cluster (~/hulab/projects/
 make out-pull            # rsync HGCC output/ -> local output/ (never overwrites newer local files)
 make pull_granule_data   # pull processed_data/granule_adata.h5ad files from HGCC
 make ncd-push            # NCD pseudo-ratio step 4: gene lists -> HGCC;  make ncd-pull: results of 4_embedding -> local
+make ncd-raw-push        # NCD raw-ratio step 4R: gene lists -> HGCC;  make ncd-raw-pull: results of 4_embedding -> local
 ```
 
 Add `-dry` to rsync targets to preview. Run `make` from the repo root.
@@ -115,8 +123,9 @@ dictionaries, pathway GMT), then `1_preprocessing` → `2_outcome` → the two e
   - `2_ncd/`: the two NCD analyses in parallel subfolders. `shared/` holds the steps without a score (`0_counts.py`,
     `1_filter.py`, `check_upstream.py`, `gene_biotype.py`) and the helper modules (`ncd_ratio_utils.py`,
     `review_utils.py`, `annotation_utils.py`, `stress_link_utils.py`); `pseudo_ratio/` holds steps 2 to 6 of the
-    pseudo-count log ratio (`plans/ncd_pseudo_ratio_exploration.md`); `raw_ratio/` will hold the same steps of the raw
-    ratio (`plans/ncd_raw_ratio_exploration.md`, no code yet). Outputs mirror this in `output/1_exploration/ncd/`
+    pseudo-count log ratio (`plans/ncd_pseudo_ratio_exploration.md`); `raw_ratio/` holds the same steps of the raw
+    ratio (`plans/ncd_raw_ratio_exploration.md`; so far `2_selection.py`, `3_audit.py`, `4_embedding.py` and `4_review.py`; a raw-ratio script calls
+    `ncd_ratio_utils.use_score("raw_ratio")`). Outputs mirror this in `output/1_exploration/ncd/`
     (`ncd_ratio_utils.step_dir`). Scripts numbered
     by step: `gene_biotype.py` (once, needs the network), `0_counts.py` (local, about 40 s), `1_filter.py` (seconds), `2_selection.py` (4 min), `3_audit.py` (4.5 min), with
     `ncd_ratio_utils.py`; `check_upstream.py` (4 min) audits the input matrices and is not a step. Step 4 is heavy:

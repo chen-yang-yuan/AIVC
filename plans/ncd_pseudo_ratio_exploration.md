@@ -75,6 +75,15 @@ For gene g in cell i, c = cytoplasmic count and n = nuclear count.
 The last column is for comparison only; q and its rules are defined in `plans/ncd_raw_ratio_exploration.md`, §2.
 r is not the logarithm of q: the pseudocount pulls every ratio towards 1 (4 against 1 gives 2.5, not 4).
 
+r needs no transformation before the selection or the embedding: the logarithm is part of its definition, and
+swapping c and n flips the sign, so the scale is symmetric around 0. The only processing is the per-sample
+correction and the clip of §5.1. The raw ratio is not symmetric; its analysis runs on L = log2 q with q = 0
+replaced by 1 / cap (decided by the user, 2026-11-22), which is on the same scale as r. How the
+two scores carry the expression level (r grows with the counts, q is most extreme at the lowest counts) and what
+each gains and costs is described in §3 of the raw-ratio document (discussion of 2026-11-22). The two analyses are
+kept parallel; their substates are not compared with each other, because their target gene lists differ
+(V-abs here, V-null there, 368 of 500 genes in common; user, 2026-11-22).
+
 - One rule gives the three special cases that were to be hard coded. An empty pair gets the balanced value, a
   cytoplasm-only pair a positive value, a nucleus-only pair a negative value.
 - The score is symmetric in the two compartments, and it grows with the evidence: three transcripts against none
@@ -644,7 +653,7 @@ Rules:
   what does not depend on the score (`0_counts.py`, `1_filter.py`, `check_upstream.py`, `gene_biotype.py`) and
   the helper modules of both analyses (`ncd_ratio_utils.py`, `review_utils.py`, `annotation_utils.py`,
   `stress_link_utils.py`); `pseudo_ratio/` holds steps 2 to 6 of this document (`2_selection.py` to
-  `6_stress.py`); `raw_ratio/` will hold the same steps of the raw-ratio analysis. `subtype_utils.py` in
+  `6_stress.py`); `raw_ratio/` holds the same steps of the raw-ratio analysis. `subtype_utils.py` in
   `code/1_exploration/` is shared with the cytoplasmic analysis. Outputs in `output/1_exploration/ncd/`, with the
   same three subfolders and one numbered folder per step (`shared/0_counts/`, `shared/1_filter/`,
   `shared/upstream_check/`, `pseudo_ratio/2_selection/` to `pseudo_ratio/6_stress/`; map in the `README.md`
@@ -694,8 +703,9 @@ All decided on 2026-11-18 by the user unless noted; the Log has the order of eve
 Open:
 
 - The model without kappa (advisor's alternative 2), after the ratio analyses.
-- The parallel analysis on the raw ratio (`plans/ncd_raw_ratio_exploration.md`): planned on 2026-11-22, not
-  started. Its comparison with the results of this document is planned there (its §6).
+- The parallel analysis on the raw ratio (`plans/ncd_raw_ratio_exploration.md`): its gene selection is done
+  (2026-11-22; target list V-null 500), its embedding is not started. No comparison of the substates of the two
+  scores is planned (user, 2026-11-22).
 - 250 genes as a further nested check of the list size.
 - Q20 as a sensitivity check, if a result looks fragile.
 - The output of a later prediction model for NCD: cytoplasmic fraction with a binomial likelihood, uncorrected r with
@@ -1495,7 +1505,9 @@ the advisor and to the model design (`plans/AIVC Model Design Tracker.md`).
 - Mechanism of point 3: repeat the `zscore` embedding after thinning every cell to the same depth; the
   sample separation of the null should then disappear without a regression.
 - A score without the pseudocount (the log-odds of the cytoplasmic fraction) on the cells that detect the
-  gene, to see how much of the depth slope is the pseudocount and how much the empty pairs.
+  gene, to see how much of the depth slope is the pseudocount and how much the empty pairs. The raw-ratio
+  analysis (`plans/ncd_raw_ratio_exploration.md`, §3) is a version of this: its score has no pseudocount, and
+  for pairs with both counts it does not depend on depth.
 - The depth regression fitted among the detecting cells only, to separate "detected or not" from "how far".
 - The correction on the nuclear share instead of, or in addition to, depth: this would remove the cell-wide
   lean, which the advisor asked to keep (§1), so it is a sensitivity analysis only.
@@ -2019,3 +2031,14 @@ not test; the gain over nuclear expression is not separated from abundance; one 
   files, quick runs of `2_selection.py` and `6_stress.py`. Earlier Log entries name the folders of their time.
   On HGCC the output folders have to be moved by the user before the next `make out-pull` or `ncd-pull`
   (commands in `code/1_exploration/README.md`).
+- 2026-11-22 (HGCC; discussion of the two scores): the user moved the output folders on HGCC to the new layout;
+  `make ncd-pull-dry` and `make out-pull-dry` list no NCD file to transfer. Check of the reorganisation: no old
+  path left in scripts, `Makefile` or documents; five comment lines of the SLURM wrappers corrected. Added to §2
+  and §10.10: why r has no transformation step, and the pointer to the comparison of the two scores in §3 of the
+  raw-ratio document. No result changed.
+- 2026-11-22 (raw-ratio analysis, pointer only): the user decided that the raw-ratio analysis runs on the log2 of
+  the ratio, builds the same three candidate lists with an audit, and mirrors the code of this analysis; §2
+  updated in one sentence. Nothing of this analysis changed.
+- 2026-11-22 (raw-ratio analysis, pointer only): its target list is V-null 500 (user). The user decided that the
+  substates of the two scores are not compared, because the target lists differ; the two analyses are kept
+  parallel. §2 and the open points of §8 say so. Nothing of this analysis changed.

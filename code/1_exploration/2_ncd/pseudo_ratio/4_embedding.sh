@@ -70,7 +70,7 @@ for s in Xenium_5K_BC Xenium_5K_OC Xenium_5K_CC Xenium_5K_LC Xenium_5K_Prostate;
 done
 
 # Import check with retries (transient pkg_resources errors while importing scanpy under load, see
-# ../1_cytoplasmic/4_pooled_embedding.sh); tasks start a few seconds apart for the same reason
+# ../../1_cytoplasmic/4_pooled_embedding.sh); tasks start a few seconds apart for the same reason
 sleep $(( (SLURM_ARRAY_TASK_ID % 8) * 5 ))
 for attempt in 1 2 3 4 5; do
     if python3 -c "import scanpy" 2>/dev/null; then break; fi

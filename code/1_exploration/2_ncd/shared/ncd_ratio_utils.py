@@ -1,10 +1,16 @@
-"""Shared helpers of the NCD ratio analysis (plans/ncd_pseudo_ratio_exploration.md).
+"""Shared helpers of the two NCD ratio analyses (plans/ncd_pseudo_ratio_exploration.md and
+plans/ncd_raw_ratio_exploration.md).
 
-Score of gene g in cell i, c = cytoplasmic count, n = nuclear count:
+Score of gene g in cell i, c = cytoplasmic count, n = nuclear count. Two scores, selected by use_score:
 
-    r = log2((c + 1) / (n + 1))
+    "pseudo_ratio" (default)   r = log2((c + 1) / (n + 1))
+    "raw_ratio"                L = log2 q, q = c / n with the rules: empty pair 1, nucleus only 0 (1 / cap on the
+                               log scale), cytoplasm only cap, c / n limited to cap (CAP = 10)
 
-r = 0 for an empty pair and for a balanced pair, r > 0 more cytoplasmic, r < 0 more nuclear.
+Both are 0 for an empty pair and for a balanced pair, > 0 more cytoplasmic, < 0 more nuclear. ratio_score returns
+the score of the active analysis and step_dir its output folder; the statistics below are written for "the score"
+and keep the column names of the first analysis (mean_r, var_r, ...) for both scores, so that the tables of the two
+analyses have the same form. A script of the raw-ratio analysis calls use_score("raw_ratio") right after the import.
 
 Contents: the constants of the analysis (gene filter, null, list size, chosen list), loading of the counts and of
 the outputs of earlier steps, the score, the count-preserving null, the selection statistics (pair_stats) and the
@@ -30,7 +36,11 @@ from scipy import sparse
 
 SAMPLES = ["Xenium_5K_BC", "Xenium_5K_OC", "Xenium_5K_CC", "Xenium_5K_LC", "Xenium_5K_Prostate"]
 OUT_ROOT = "../../../../output/1_exploration/ncd/"
-SCORE = "pseudo_ratio"   # subfolder of OUT_ROOT for the steps that depend on the score (the raw ratio: "raw_ratio")
+SCORES = ("pseudo_ratio", "raw_ratio")
+SCORE = "pseudo_ratio"   # active score and subfolder of OUT_ROOT for the steps that depend on it; set by use_score
+CAP = 10.0         # raw ratio: value of a cytoplasm-only pair and upper limit of c / n (decided 2026-11-22)
+CAP_CHECK = 5.0    # sensitivity version of the cap, for the rankings of step 2 only
+SCORE_CAP = CAP    # cap of the active raw-ratio score; set by use_score
 SHARED_STEPS = ("0_counts", "1_filter", "upstream_check")   # steps without a score, in OUT_ROOT/shared/
 UTILS_PATH = "../../../../data/_utils/"
 SEED = 0
@@ -45,10 +55,17 @@ LIST_SIZE = 500          # size of the primary target gene list: the first genes
 LIST_SIZE_CHECK = 1000   # nested larger list, a check of step 4 (250 is a possible further check, not planned); the second
                          # check of step 4 is the union of the V-abs and V-null lists of LIST_SIZE (load_target_genes)
 LIST_SIZE_POOL = 1000    # genes of each ranking written to the list files
-TARGET_LIST = "v_abs"   # the list chosen in the audit of step 3 (V-abs: absolute variance of r); decided 2026-11-18
+# the list chosen in the audit of step 3, per score (None = not chosen). Pseudo-count: V-abs, absolute variance of r
+# (decided 2026-11-18). Raw ratio: V-null, variance of L above the counting null (decided by the user 2026-11-22: the
+# only list with a plausible gene content; V-abs ranks counting noise of sparsely detected genes under L).
+TARGET_LISTS = {"pseudo_ratio": "v_abs", "raw_ratio": "v_null"}
+TARGET_LIST = TARGET_LISTS[SCORE]   # of the active score; set by use_score
 # step 4 (4_embedding.py): pooled embedding and clustering. Parameters as in the cytoplasmic analysis
 # (1_cytoplasmic/2_embedding.py, subtype_utils.RES_GRID) so that the two can be read side by side.
-LISTS = ["primary", "larger", "union"]     # gene lists of load_target_genes
+# gene lists of step 4 (names of load_target_genes), per score. Pseudo-count: the primary list and two checks. Raw
+# ratio: the primary list only (decided 2026-11-22: the checks added no solid substate in the pseudo-count analysis).
+LISTS_BY_SCORE = {"pseudo_ratio": ["primary", "larger", "union"], "raw_ratio": ["primary"]}
+LISTS = LISTS_BY_SCORE[SCORE]   # of the active score; set by use_score
 CORRECTIONS = ["zscore", "depth"]           # per-sample correction of r before pooling (correct_within_sample)
 RUNS = ["data", "null", "half_a", "half_b"]   # observed counts, count-preserving null, the two transcript halves
 N_COMPS_PCA = 50
@@ -60,7 +77,6 @@ RES_GRID = [0.5, 0.8, 1.0, 1.2, 1.5]   # clustering resolutions
 # sections 8 and 10.9). The later steps use this list only. The correction is NOT chosen: the review favoured depth,
 # the user reopened the choice on 2026-11-20; step 5 (5_annotation.py) runs both and the decision follows it.
 CHOSEN_LIST = "primary"        # V-abs first 500
-L2 = float(np.log2(3.0))   # |r| of a pair with two transcripts in one compartment
 BIG = 1 << 21   # packs (nuclear, cytoplasmic) counts of one pair into one integer
 
 
@@ -68,10 +84,22 @@ def short(sample):
     return sample.replace("Xenium_5K_", "")
 
 
-def step_dir(name, quick=False):
-    """Output folder of a step: OUT_ROOT/shared/<name>/ for a step without a score, OUT_ROOT/<SCORE>/<name>/ otherwise;
-    a quick run writes to <name>_quick/."""
-    return os.path.join(OUT_ROOT, "shared" if name in SHARED_STEPS else SCORE, name + ("_quick" if quick else "")) + "/"
+def use_score(name, cap=CAP):
+    """Select the score of the analysis: "pseudo_ratio" (default of the module) or "raw_ratio" with its cap.
+    Sets what ratio_score computes, where step_dir points, the chosen target list and the gene lists of step 4.
+    Call it right after importing this module and BEFORE importing review_utils, annotation_utils or
+    stress_link_utils, which read these settings when they are imported."""
+    global SCORE, SCORE_CAP, TARGET_LIST, LISTS
+    assert name in SCORES and cap > 1
+    SCORE, SCORE_CAP, TARGET_LIST, LISTS = name, float(cap), TARGET_LISTS[name], LISTS_BY_SCORE[name]
+
+
+def step_dir(name, quick=False, score=None):
+    """Output folder of a step: OUT_ROOT/shared/<name>/ for a step without a score, OUT_ROOT/<score>/<name>/ otherwise
+    (score: the active score, or the name of the other analysis to read its outputs); a quick run writes to
+    <name>_quick/."""
+    assert score is None or score in SCORES
+    return os.path.join(OUT_ROOT, "shared" if name in SHARED_STEPS else (score or SCORE), name + ("_quick" if quick else "")) + "/"
 
 
 def coding_genes():
@@ -113,8 +141,27 @@ def pairs(Xc, Xn):
     return P.row[keep], P.col[keep], P.data[keep] % BIG, P.data[keep] // BIG
 
 
+def raw_ratio(c, n, cap=CAP):
+    """The raw ratio q = c / n with the rules of the raw-ratio analysis: empty pair 1, nucleus only 0, cytoplasm
+    only cap, both counts min(c / n, cap)."""
+    c, n = np.asarray(c, dtype=float), np.asarray(n, dtype=float)
+    return np.where(n > 0, np.minimum(c / np.maximum(n, 1.0), cap), np.where(c > 0, cap, 1.0))
+
+
+def raw_log_ratio(c, n, cap=CAP):
+    """L = log2 q with q = 0 replaced by 1 / cap: empty pair 0, cytoplasm only +log2 cap, nucleus only -log2 cap,
+    both counts log2(c / n) limited to -log2 cap and +log2 cap."""
+    c, n = np.asarray(c, dtype=float), np.asarray(n, dtype=float)
+    lim = np.log2(cap)
+    both = (c > 0) & (n > 0)
+    one_sided = np.where(c > 0, lim, np.where(n > 0, -lim, 0.0))
+    return np.where(both, np.clip(np.log2(np.where(both, c, 1.0) / np.where(both, n, 1.0)), -lim, lim), one_sided)
+
+
 def ratio_score(c, n):
-    """The NCD ratio score log2((c + 1) / (n + 1))."""
+    """The score of the active analysis (use_score): log2((c + 1) / (n + 1)), or L of the raw ratio."""
+    if SCORE == "raw_ratio":
+        return raw_log_ratio(c, n, SCORE_CAP)
     return np.log2((c + 1.0) / (n + 1.0))
 
 
@@ -124,11 +171,12 @@ def load_filtered_genes():
 
 
 def load_target_genes(which="primary"):
-    """A target gene list written by step 3 (3_audit.py), as gene names. Decided 2026-11-18:
-      "primary"  the first LIST_SIZE (500) genes of the chosen ranking TARGET_LIST (V-abs); the target of the analysis
+    """A target gene list written by step 3 (3_audit.py) of the active score, as gene names:
+      "primary"  the first LIST_SIZE (500) genes of the chosen ranking TARGET_LIST (pseudo-count: V-abs; raw ratio:
+                 V-null); the target of the analysis
       "larger"   the first LIST_SIZE_CHECK (1000) genes of the same ranking; nested check of step 4
-      "union"    the primary list plus the first LIST_SIZE genes of the V-null ranking (630 genes); check of step 4
-                 of whether the choice between V-abs and V-null matters
+      "union"    pseudo-count score only: the primary list plus the first LIST_SIZE genes of the V-null ranking (630
+                 genes); check of step 4 of whether the choice between V-abs and V-null matters
     An integer returns that many first genes of the chosen ranking (at most LIST_SIZE_POOL)."""
     if which == "union":
         return np.load(step_dir("3_audit") + "target_genes_union.npy", allow_pickle=True).astype(str)
@@ -169,7 +217,8 @@ def pair_stats(cols, c, n, G, n_cells, rng, min_ge2=MIN_CELLS_GE2):
         null_mean.append(m0); null_var.append(v0)
     null_mean, null_var = np.array(null_mean), np.array(null_var)
 
-    # pairs with exactly two transcripts: observed variance of r against the exact binomial variance
+    # pairs with exactly two transcripts: observed variance of the score against the exact binomial variance
+    L2 = float(ratio_score(2, 0))   # score of a pair with two transcripts in one compartment; (1, 1) scores 0
     t2 = t == 2
     n2 = count(m=t2)
     both_c, both_n = count(m=t2 & (c == 2)), count(m=t2 & (n == 2))
