@@ -33,8 +33,8 @@ statistic over the samples (larger first).
   V-null  statistic excess; a gene is ranked in a sample only if cells_ge2 >= MIN_CELLS_GE2 and z >= Z_MIN there
   V-abs   statistic var_r; all genes
   M       statistic |mean_r_centred|; all genes; the qualifying samples must agree on the direction
-The choice between the lists is step 3 (3R): all three are candidates, no list is preferred in advance. List size:
-ncd_ratio_utils.LIST_SIZE (500).
+The choice between the lists is step 3 (3R): all three are candidates, no list is preferred in advance (chosen
+there by the user on 2026-11-22: V-null). List size: ncd_ratio_utils.LIST_SIZE (500).
 direction: sign of the median over samples of mean_r_centred (cytoplasmic if > 0); direction_m: the direction
 under which the gene enters list M.
 

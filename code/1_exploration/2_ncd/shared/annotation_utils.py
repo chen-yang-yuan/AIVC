@@ -1,6 +1,9 @@
-"""Helpers of step 5 (5_annotation.py; plans/ncd_pseudo_ratio_exploration.md, section 5.6): the corrected scores per cell,
-the resolution sweep, the automatic annotation, the tables per label, the spatial context and the figures.
-5_annotation.py documents the steps and holds the reviewed configuration. The measures of the clusters (specific
+"""Helpers of step 5 of both NCD analyses (5_annotation.py in pseudo_ratio/ and raw_ratio/;
+plans/ncd_pseudo_ratio_exploration.md, section 5.6, and plans/ncd_raw_ratio_exploration.md, section 6.5): the corrected
+scores per cell, the resolution sweep, the automatic annotation, the tables per label, the spatial context and the
+figures. The score, the gene list and the output folder are those of the active analysis (nr.use_score, called by a
+raw-ratio script before this module is imported). 5_annotation.py documents the steps and holds the reviewed
+configuration. The measures of the clusters (specific
 markers, gene classes, Jaccard overlaps, spatial ratio) are those of the review of step 4 (review_utils.py); the
 type of a cluster is defined here (cluster_table) and replaces the type of that review.
 """
@@ -19,7 +22,7 @@ import ncd_ratio_utils as nr
 import review_utils as ru
 
 su = ru.su                      # subtype_utils.py of the cytoplasmic analysis (slug, spatial_refs)
-LIST = nr.CHOSEN_LIST           # V-abs 500; the only list of step 5
+LIST = nr.CHOSEN_LIST           # the chosen list of the active analysis (V-abs 500 or V-null 500); the only list of step 5
 STEP = "5_annotation"
 FOLDERS = ["clustering", "annotation", "markers", "spatial", "characteristics", "cytoplasmic"]
 N_PLOT = 200000                 # cells drawn in a UMAP panel
@@ -43,14 +46,24 @@ SPATIAL_REFS = {"immune": su.spatial_refs["immune"], "fibroblast": su.spatial_re
 NOT_BOUNDARY = ["Malignant cell", "Unknown"]   # the tumor boundary is the nearest cell of any other type
 CYTO_LABELS = "../../../../output/1_exploration/pooled_sample_corrected/annotation/cell_subtypes_pooled.csv"
 PALETTE = ["#00a6a6", "#fb9a99", "#b2df8a", "#cab2d6", "#fdbf6f", "#8dd3c7", "#bc80bd", "#ffed6f"]   # labels without a fixed colour
-# Fixed colours, so that a label has the same colour under both corrections (labels of the reviewed CONFIG).
+# Fixed colours, so that a label has the same colour under both corrections (labels of the reviewed CONFIG of the
+# two analyses).
 LABEL_COLORS = {"EMT / matrix": "#d95f02", "EMT / matrix, nuclear": "#1b9e77", "Interferon": "#66a61e", "Interferon, nuclear": "#a6761d",
                 "G2/M": "#e7298a", "G2/M, nuclear": "#e6ab02", "Differentiation / stress (EMP1, HOPX)": "#b2182b",
                 "ER / membrane mRNAs cytoplasmic": "#1f78b4", "Housekeeping mRNAs cytoplasmic": "#6a3d9a",
                 "Secreted genes relatively nuclear (expression-level)": "#f4a582",
                 "Secreted genes relatively cytoplasmic (expression-level)": "#92c5de",
                 "Unmarked, nucleus-leaning (expression-level)": "#c6dbef", "Low depth": "#d9d9d9",
-                "LC-specific (high depth)": "#4d4d4d", UNMARKED: "#8c8c8c"}
+                "LC-specific (high depth)": "#4d4d4d", UNMARKED: "#8c8c8c",
+                # labels of the raw-ratio analysis (reviewed CONFIG of raw_ratio/5_annotation.py); the program labels
+                # with the same name as above keep their colour
+                "Inflammatory (ITGB2, FCGBP)": "#7570b3", "Inflammatory (ITGB2, FCGBP), nuclear": "#b3a2d6",
+                "E2F / G2M, nuclear": "#e6ab02", "Mitosis (CCNB1, CDK1)": "#e7298a", "TNFa / immediate early, nuclear": "#00a6a6",
+                "Differentiation / stress (EMP1, MXD1)": "#b2182b", "RNA splicing genes cytoplasmic (low depth)": "#d9d9d9",
+                "RNA splicing, nuclear": "#6a3d9a",
+                "RNA metabolism genes relatively cytoplasmic (expression-level)": "#f4a582",
+                "RNA metabolism genes relatively nuclear (expression-level)": "#92c5de",
+                "LC-specific, nucleus-leaning (high depth)": "#4d4d4d", "LC-specific, cytoplasm-leaning (high depth)": "#8c6d31"}
 
 
 # ---------------------------------------------------------------------------------------------------- scores
@@ -147,7 +160,7 @@ def cluster_table(gm, cells, runs, key, genes, classes, keys_other=None):
 
     Type of step 5 (it replaces the type of the step 4 review; the uniform shift share is reported, it decides nothing):
     every cluster is read by the gene classes of its specific markers. expression_rho is the Spearman correlation,
-    over the genes, of the specific shift with the detection rate of the gene in all cells: with r = log2((c+1)/(n+1))
+    over the genes, of the specific shift with the detection rate of the gene in all cells: an empty pair scores 0 under both scores, so
     a frequently detected gene follows the cell-wide lean and a rarely detected one stays near 0, so in a cluster made
     by the cell-wide lean the "enriched" genes are the frequently detected ones. Types: "follows expression level"
     (|rho| >= EXPR_RHO, with or without a class), else "class-marked substate" (a class in either direction), else
@@ -457,7 +470,7 @@ def marker_dotplot(order, markers, S, det, title, path):
         ax.set_title(f"{N_DOT} specific markers per label, {name}", fontsize=10)
         fig.colorbar(im, ax=ax, shrink=0.8, pad=0.01, label="specific shift (label mean minus the label's lean)")
     fig.suptitle(title, fontsize=12)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.97))   # room for the title above the first panel
     _save(fig, path, tight=False)
 
 
@@ -475,7 +488,7 @@ def tissue_figures(cells, labels, colors, tiles, title, out):
     fig, ax = plt.subplots(figsize=size)
     ax.scatter(x[o], y[o], s=0.25, c=[colors[k] for k in lab[o]], linewidths=0, rasterized=True)
     ax.legend(handles=[plt.Line2D([], [], marker="o", ls="", color=c, label=k, markersize=9) for k, c in colors.items()],
-              loc="lower right", frameon=False, fontsize=11)
+              loc="center left", bbox_to_anchor=(1.0, 0.5), frameon=False, fontsize=11)   # outside: not over the tissue
     frame(ax, f"{title}: tumor cells by label")
     _save(fig, out + "tissue_labels.png")
     for k, c in colors.items():

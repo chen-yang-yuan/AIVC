@@ -14,7 +14,8 @@ the target gene list, pooled after a correction within each sample. Heavy: runs 
 
 = 1 x 2 x 4 = 8 tasks (task id = index in TASKS: 0 to 3 zscore, 4 to 7 depth, each data, null, half_a, half_b;
 `python 4_embedding.py --status` prints them). The two corrections are parallel approaches: both are run with the
-same outputs and neither is preferred (user, 2026-11-22). The review of the tasks is 4_review.py (local).
+same outputs and neither is preferred (user, 2026-11-22). Run on HGCC on 2026-11-22: 24 to 52 min per task (16 CPUs,
+64 GB), 1.6 GB of results in total. The review of the tasks is 4_review.py (local).
 In the output tables the columns named mean_r, sd_r hold the statistics of L (the names of the pseudo-count tables).
 
 Procedure of one task

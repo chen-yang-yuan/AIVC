@@ -1,5 +1,8 @@
-"""Helpers of the review of step 4 (4_review.py; plans/ncd_pseudo_ratio_exploration.md, section 5.4): constants, reading
-of the task folders of 4_embedding.py, the measures and the figures. 4_review.py documents the parts and the rules.
+"""Helpers of the review of step 4 of both NCD analyses (4_review.py in pseudo_ratio/ and raw_ratio/;
+plans/ncd_pseudo_ratio_exploration.md, section 5.4, and plans/ncd_raw_ratio_exploration.md, section 6.4): constants,
+reading of the task folders of 4_embedding.py, the measures and the figures. 4_review.py documents the parts and the
+rules. The gene lists and their names are those of the active score (ncd_ratio_utils.use_score, called before this
+module is imported).
 """
 import os
 import sys
@@ -268,7 +271,9 @@ def overview_figure(comp, agree, path):
     for a, (ttl, c1, c2, l1, l2) in zip(ax.ravel(), panels):
         a.bar(xx - w / 2, comp[c1], w, color="#1b9e77", label=l1)
         a.bar(xx + w / 2, comp[c2], w, color="#bbbbbb", label=l2)
-        a.set_xticks(xx); a.set_xticklabels(names, fontsize=8); a.set_title(ttl, fontsize=10); a.legend(frameon=False)
+        a.set_xticks(xx); a.set_xticklabels(names, fontsize=8); a.set_title(ttl, fontsize=10)
+        a.set_ylim(0, a.get_ylim()[1] * 1.15)   # room for the legend above the bars
+        a.legend(frameon=False, ncol=2, loc="upper right")
     a = ax.ravel()[-1]
     a.imshow(agree.values, cmap="Blues", vmin=0, vmax=1)
     a.set_xticks(xx); a.set_xticklabels(names, fontsize=7, rotation=45); a.set_yticks(xx); a.set_yticklabels(names, fontsize=7)
@@ -309,7 +314,8 @@ def sample_umaps(tables, title, path):
 
 def sample_clusters_figure(over, sizes, path):
     """over, sizes: {(list, correction): cluster x sample over-representation, cells per cluster}."""
-    fig, ax = plt.subplots(1, len(over), figsize=(4.2 * len(over), 6), squeeze=False)
+    fig, ax = plt.subplots(1, len(over), figsize=(4.6 * len(over), 6), squeeze=False)
+    fig.subplots_adjust(wspace=0.3)   # room for the cluster labels of the next panel
     for a, (t, o) in zip(ax[0], over.items()):
         im = a.imshow(np.log2(np.maximum(o.values, 1e-3)), cmap="RdBu_r", vmin=-3, vmax=3, aspect="auto")
         a.set_xticks(range(o.shape[1])); a.set_xticklabels(o.columns, rotation=45, fontsize=8)
@@ -322,6 +328,8 @@ def sample_clusters_figure(over, sizes, path):
 
 
 def substates_figure(substates, n_cells, path):
+    narrow = len(nr.LISTS) < 2   # one column of panels: title on two lines, legend below it
+    sep = "\n" if narrow else " "
     fig, ax = plt.subplots(len(nr.CORRECTIONS), len(nr.LISTS), figsize=(8 * len(nr.LISTS), 6.5 * len(nr.CORRECTIONS)), sharex=True, sharey=True, squeeze=False)
     for i, corr in enumerate(nr.CORRECTIONS):
         for j, lst in enumerate(nr.LISTS):
@@ -338,9 +346,9 @@ def substates_figure(substates, n_cells, path):
             a.set_ylabel("spatial: same-cluster tissue neighbours over chance")
     fig.legend(handles=[plt.Line2D([], [], marker="o", ls="", color=v, label=k, markersize=10) for k, v in TYPES.items()]
                + [plt.Line2D([], [], marker="o", ls="", markerfacecolor="w", markeredgecolor="k", label="solid substate", markersize=10)],
-               loc="upper right", ncol=4, frameon=False)
-    fig.suptitle(f"Clusters at resolution {REF_RES}: type, class of the specific markers, repeatability and spatial pattern (dot area: cells)", fontsize=13)
-    fig.tight_layout(rect=(0, 0, 1, 0.97))
+               loc="upper center" if narrow else "upper right", bbox_to_anchor=(0.5, 0.955) if narrow else None, ncol=4, frameon=False)
+    fig.suptitle(f"Clusters at resolution {REF_RES}: type, class of the specific markers,{sep}repeatability and spatial pattern (dot area: cells)", fontsize=13)
+    fig.tight_layout(rect=(0, 0, 1, 0.93 if narrow else 0.97))
     fig.savefig(path, dpi=nr.FIG_DPI)
     plt.close(fig)
 

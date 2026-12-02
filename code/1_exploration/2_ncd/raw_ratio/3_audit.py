@@ -1,9 +1,8 @@
 """NCD raw-ratio analysis, step 3 (3R): audit of the candidate target gene lists
-(plans/ncd_raw_ratio_exploration.md, section 5; procedure of the aspects: plans/ncd_pseudo_ratio_exploration.md,
-section 4.5). Mirror of ../pseudo_ratio/3_audit.py on the score of the raw-ratio analysis (L, the log2 of the raw
-ratio; nr.use_score). The six aspects and their code are the same. The difference is which lists are compared: there
-V-null against V-abs with M as a reference, here all three lists of step 2R are candidates (user, 2026-11-22) and
-none is preferred in advance.
+(plans/ncd_raw_ratio_exploration.md, section 5.5; results in its section 11.2). Mirror of ../pseudo_ratio/3_audit.py
+on the score of the raw-ratio analysis (L, the log2 of the raw ratio; nr.use_score). The six aspects and their code
+are the same. The difference is which lists are compared: there V-null against V-abs with M as a reference, here all
+three lists of step 2R are candidates (user, 2026-11-22) and none is preferred in advance.
 
 Lists at the size of the primary list (ncd_ratio_utils.LIST_SIZE = 500; LIST_SIZE_CHECK = 1000 reported next to it):
 V-null (variance of L above the counting null), V-abs (absolute variance of L), M (absolute centred mean of L).
@@ -26,10 +25,10 @@ Aspects:
                      level held fixed): how much of each list survives
 
 No embedding or clustering here. The list is chosen by the user after the review of this audit and recorded in
-ncd_ratio_utils.TARGET_LISTS["raw_ratio"]; while that entry is None the script writes no target list. Once it is set,
-a rerun writes target_genes.csv / target_genes.npy (LIST_SIZE_POOL genes, ranked; the first LIST_SIZE genes are the
-primary list, flag in_primary_list), read by ncd_ratio_utils.load_target_genes. No union list is written: step 4R
-runs on the chosen list only.
+ncd_ratio_utils.TARGET_LISTS["raw_ratio"] (chosen on 2026-11-22: V-null). The script writes that list as
+target_genes.csv / target_genes.npy (LIST_SIZE_POOL genes, ranked; the first LIST_SIZE genes are the primary list,
+flag in_primary_list), read by ncd_ratio_utils.load_target_genes; with the entry None it writes no target list. No
+union list is written: step 4R runs on the chosen list only.
 
 Run from this folder (AIVC-env, about 5 min):  python 3_audit.py [--quick]
 Needs: output of steps 1 and 2R (shared/1_filter/filtered_genes.npy, raw_ratio/2_selection/gene_stats.csv,
@@ -41,7 +40,7 @@ Output: output/1_exploration/ncd/raw_ratio/3_audit/ (emptied first; --quick writ
   gene_audit.csv        per gene: list membership, annotation, reliability, half-split and expression-matched flags
   half_stats.csv        per sample, half and gene: the statistics of the cell split
   genes_v_null.csv, genes_v_abs.csv, genes_m.csv     the three lists with their statistics, ranked
-  target_genes.csv, target_genes.npy     only once the list is chosen
+  target_genes.csv, target_genes.npy     the chosen list (see above)
   summary.txt, audit_overview.png
 """
 import argparse
@@ -441,7 +440,7 @@ def main():
     chosen = "not chosen yet (no target list written)" if nr.TARGET_LIST is None else (
         f"{LISTS[nr.TARGET_LIST]} -> target_genes.csv, target_genes.npy ({nr.LIST_SIZE_POOL} ranked genes; the first {nr.LIST_SIZE} are the primary list)")
     lines = [f"NCD raw-ratio analysis, step 3 (3R): audit of the candidate lists{' (QUICK RUN)' if args.quick else ''}", "",
-             f"Score: L, the log2 of the raw ratio (cap {nr.CAP:g}). Primary list size {N} (larger nested check: {N_CHECK}). "
+             f"Score: L, the log2 of the raw ratio (cap {nr.CAP:g}). Primary list size {N} (the first {N_CHECK} genes are reported next to it). "
              "Candidates: V-null, V-abs and M. References: the pseudo-count V-abs list and the 634 target genes.",
              f"Target list (decision of the user after the review, ncd_ratio_utils.TARGET_LISTS): {chosen}",
              f"Surface / secreted: name-based annotation, {surface.sum()} / {secreted.sum()} of the {G} filtered genes.", "",

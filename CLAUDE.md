@@ -53,9 +53,65 @@ data processing, outcome definition and the completed exploratory stage; model i
     user: the V-null list, first 500 (`ncd_ratio_utils.TARGET_LISTS`). The two analyses are kept parallel; the
     substates of the two scores are NOT compared with each other (user, 2026-11-22). Procedure in its sections 5
     and 6, decisions in 9, results in 11. Step 4R (`raw_ratio/4_embedding.py` + `.sh`, SLURM array of 8 tasks: one
-    list x two corrections x data, null, two halves; `4_review.py` local) is implemented and tested on a subsample
-    (2026-11-22); the user runs it on HGCC (commands in `code/1_exploration/README.md`). Both corrections are
-    parallel approaches. Steps 5R and 6R need the user's go-ahead.
+    list x two corrections x data, null, two halves; `4_review.py` local) is run on HGCC, reviewed and audited
+    (2026-11-22; results in 11.3; commands in `code/1_exploration/README.md`). Both corrections are parallel
+    approaches and neither is preferred. Step 5R (`raw_ratio/5_annotation.py`, local, about 3 min: resolution 1.2 and labels
+    by gene class under both corrections, reviewed in its `CONFIG`) is run and audited (2026-11-23; procedure in 6.5,
+    results in 11.4). Step 6R (`raw_ratio/6_stress.py`, local, 19 min: link of the labels to tumor stress under both
+    corrections, no label left out) is run and audited (2026-11-23; procedure in 6.6, results in 11.5). All steps of
+    this analysis are run; the correction stays open.
+  - `plans/ncd_pathway_exploration.md` — the third, parallel NCD analysis, proposed by the advisor (created
+    2026-11-26): sample-specific (BC, OC, CC, each on its own) and pathway-level, no clustering; the NCD of gene
+    programs (pooled counts C and N per program and cell) is correlated with each stress source (26 axes, 10
+    composites, separate figures), and pairs shared by the three samples are sought. The two earlier NCD analyses
+    (pseudo-count and raw ratio) are final (user, 2026-11-26). One step at a time; each step needs the user's
+    explicit go-ahead after the review of the one before. Steps 0 (`pathway/0_programs.py`: 50 programs from
+    MSigDB 2026.2.Hs, 46 primary and 4 secondary = sparse secondary checks, each with category and function), 1
+    (`1_coverage.py`, 12 min: coverage and metric checks; writes the pooled counts that later steps read) 1b
+    (`1b_relative.py`, 29 min: relative ratio, activity of cells and neighbourhoods, neighbourhoods of 10, 20 and
+    50 cells, 200 um tiles) and 1c (`1c_stress_check.py`, 1 min: the 26 stress axes on their own) are run and
+    audited (2026-11-27); no NCD score has been correlated with a stress score yet. Findings: grouping gives a real ratio in 72 to 92 % of
+    the cells; the ratio of a program is mostly the cell-wide lean; the program-specific part is small. Decided
+    by the user (2026-11-27) for step 2: plain ratio with Spearman, no log; one cell-wide row plus a
+    program-specific part, the relative ratio of counts pooled over a neighbourhood (a cell and its k nearest
+    tumor cells); main analysis on the active cells of each program (top quarter of the neighbourhood activity;
+    cell universe by activity, not detection); the tile-based analysis and single cells are secondary checks;
+    all programs kept, weak ones marked. Neighbourhood size of the main analysis: 20 nearest tumor cells (user;
+    `pathway_utils.MAIN_NEIGHBOURS`), 10 and 50 as checks. The unit of the correlation is the single cell. Stress
+    of a cell: its own score for the environmental sources (the main interest), the mean over the same 20-cell
+    neighbourhood for the expression-based sources, which are noisy in one cell (`pathway_utils.pooled_stress`);
+    active cells by a threshold (activity of at least 2) is one more check. Step 2 (`2_correlation.py`, 18 min: main
+    set, a parallel set on all cells, checks, other cell universes and nulls per sample; results in its 12.5) is
+    run and audited (revised 2026-11-28): certain programs correlate with certain stress sources above the null
+    (|rho| 0.1 to 0.4); the pattern is stable within a sample and differs between the samples under every cell
+    universe tried. Step 3 (`3_cross_sample.py`, 75 s; results in its 12.6) is run and audited (2026-11-28): pairs
+    shared by the three samples (same sign, interval excludes 0, |rho| of 0.05 or more in each; user's rule): 15
+    environmental pairs of 4 primary programs in the main set, not more than chance; 24 on all cells, more than
+    chance. All planned steps are run. Future direction (user, not started): finer groups of tumor cells and their
+    real response (NCD) to environmental stress. Helper module `pathway/pathway_utils.py`; code in `code/1_exploration/2_ncd/pathway/`,
+    output in `output/1_exploration/ncd/pathway/` (file lists in its `README.md`).
+  - `plans/ncd_module_exploration.md` — the revision of the pathway-level analysis after the advisor's comments
+    (created 2026-11-29), parallel to it; the pathway analysis, its code and output stay untouched. Same
+    framework (BC, OC, CC each on its own, NCD of a gene set correlated with stress, no clustering). Changed:
+    the score is a gene-level residual in a binomial model of the split (log odds ratio against a baseline),
+    aggregated with signs over a gene set; the gene sets are data-driven modules (NMF) found per sample, tested
+    for enrichment and matched across samples; the 50 curated programs are not scored. Adjustment ladder: rung 0
+    gene baseline, rung 1 cell baseline, each run through to the stress correlation and reviewed before the
+    next; nothing else is planned and the per-cell scale of the stale model is excluded. Code in
+    `code/1_exploration/2_ncd/module/` (helper `module_utils.py`, which imports `pathway_utils` unchanged and
+    whose `step_dir` only allows folders inside `output/1_exploration/ncd/module/`), output there (file lists in
+    its `README.md`). Step 0 (`0_baseline.py`, 30 min: gene baselines, gene-level residuals against two nulls in
+    single cells and neighbourhoods, the all-gene component; no stress, no modules) is run and audited
+    twice (2026-11-29; procedure in its 8.1, results in 13.1). Decided by the user for the module search (2026-11-29):
+    genes with at least 0.03 transcripts per cell in the sample (checks 0.02, 0.05); z as input, the effect size
+    delta as the reported score; units of 20 neighbours (single cells as check); the all-gene component kept and
+    reported as a module, others judged against the lean-only null. Step 1 is split (2026-11-30): 1a
+    (`1a_structure.py` + `.sh`: is there module structure in the matrix of z; eigenvalues between transcript
+    halves, NMF of [z+, z-] with stability and both nulls, components compared on signed loadings; procedure in
+    its 8.3) is implemented and audited (2026-12-02); its full run goes to HGCC (9 tasks, sample x data set; `mkdir -p logs` before
+    `sbatch`; `make ncd-module-pull`, then `--assemble` locally; commands in `code/1_exploration/README.md`),
+    not submitted yet, results pending. 1b (the modules) waits for the review of 1a. The matrix of
+    the search is z, not expression (to confirm with the advisor); the cell universe is open. One step at a time.
   - `plans/ncd_exploration_stale_residual_model.md` — STALE (2026-11-18). The first NCD analysis (binomial
     residual with a per-cell shift and scale; negative for 634 and 545 genes). The advisor judged the model
     wrong; kept for reference. Its scripts are in `code/1_exploration/old/ncd_residual/`, its outputs and logs
@@ -77,6 +133,7 @@ make out-pull            # rsync HGCC output/ -> local output/ (never overwrites
 make pull_granule_data   # pull processed_data/granule_adata.h5ad files from HGCC
 make ncd-push            # NCD pseudo-ratio step 4: gene lists -> HGCC;  make ncd-pull: results of 4_embedding -> local
 make ncd-raw-push        # NCD raw-ratio step 4R: gene lists -> HGCC;  make ncd-raw-pull: results of 4_embedding -> local
+make ncd-module-pull     # NCD module analysis: parts/ folders written by the HGCC jobs -> local
 ```
 
 Add `-dry` to rsync targets to preview. Run `make` from the repo root.
@@ -91,7 +148,7 @@ There is no build, test suite, or linter.
 
 - Python scripts and notebooks use relative paths `../../data/{dataset}/` and `../../output/{dataset}/`
   (`../../../` in the subfolders of `code/1_exploration/`, which sit one level deeper, and `../../../../` in
-  `code/1_exploration/2_ncd/shared|pseudo_ratio|raw_ratio/`), so the
+  `code/1_exploration/2_ncd/shared|pseudo_ratio|raw_ratio|pathway|module/`), so the
   working directory must be the script's own folder. Do not run them from the repo root.
 - `data/` and `output/` are gitignored except `data/_utils/`. `code/old/` and `code/test/` are ignored scratch;
   every archive folder `code/**/old/` is gitignored too (local and Dropbox only). `code/1_exploration/old/` is
@@ -101,7 +158,7 @@ There is no build, test suite, or linter.
 - `output/1_exploration/` holds the gene set (`enrichment/`), the subtype exploration per sample (`<dataset>/`,
   summary in `cross_sample/`) and pooled (`pooled*/`), the gene-set sensitivity (`gene_set_sensitivity/`), the
   stress analysis (`stress/`), the NCD analyses (`ncd/`: `shared/` for the steps without a score, `pseudo_ratio/`
-  and later `raw_ratio/` for the two scores, one numbered folder per step) and the
+  and `raw_ratio/` for the two scores, one numbered folder per step) and the
   archive of the first NCD analysis (`old/ncd_residual/`). A re-run empties the analysis subfolders it writes; the embedded `.h5ad` objects from
   HGCC, `enrichment_results.csv` and the cached stress table are kept.
 - Per dataset: `data/<dataset>/raw_data/` (10x outputs) → `intermediate_data/` (cleaned AnnData) →
@@ -124,7 +181,7 @@ dictionaries, pathway GMT), then `1_preprocessing` → `2_outcome` → the two e
     `1_filter.py`, `check_upstream.py`, `gene_biotype.py`) and the helper modules (`ncd_ratio_utils.py`,
     `review_utils.py`, `annotation_utils.py`, `stress_link_utils.py`); `pseudo_ratio/` holds steps 2 to 6 of the
     pseudo-count log ratio (`plans/ncd_pseudo_ratio_exploration.md`); `raw_ratio/` holds the same steps of the raw
-    ratio (`plans/ncd_raw_ratio_exploration.md`; so far `2_selection.py`, `3_audit.py`, `4_embedding.py` and `4_review.py`; a raw-ratio script calls
+    ratio (`plans/ncd_raw_ratio_exploration.md`; `2_selection.py`, `3_audit.py`, `4_embedding.py`, `4_review.py`, `5_annotation.py` and `6_stress.py`; a raw-ratio script calls
     `ncd_ratio_utils.use_score("raw_ratio")`). Outputs mirror this in `output/1_exploration/ncd/`
     (`ncd_ratio_utils.step_dir`). Scripts numbered
     by step: `gene_biotype.py` (once, needs the network), `0_counts.py` (local, about 40 s), `1_filter.py` (seconds), `2_selection.py` (4 min), `3_audit.py` (4.5 min), with

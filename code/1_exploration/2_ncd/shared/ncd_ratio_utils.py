@@ -21,7 +21,7 @@ constants, the per-sample correction of the score (correct_within_sample) and th
 The compartment matrices of processed_data/ hold the tumor cells (rows, order of
 cell_ids.npy) x the 5001 panel genes (columns, order of gene_ids.npy) with all decoded transcripts (no Q20 filter).
 
-Cells of the analysis (decided 2026-11-18, plan document section 10.8): the tumor cells with at least one nuclear
+Cells of the analysis (decided 2026-11-18, plans/ncd_pseudo_ratio_exploration.md section 10.8): the tumor cells with at least one nuclear
 transcript over all panel genes. A cell with zero nuclear transcripts (no segmented nucleus, or a small nucleus with
 no transcript in it) has n = 0 for every gene, so every detected gene would score positive. load_counts drops them.
 
@@ -73,9 +73,10 @@ N_PCS = 30          # PCs used for the neighbours
 N_NEIGHBORS = 30
 SCALE_MAX = 10.0    # corrected scores are clipped at +- SCALE_MAX
 RES_GRID = [0.5, 0.8, 1.0, 1.2, 1.5]   # clustering resolutions
-# List chosen after the review of step 4 (4_review.py; decided by the user 2026-11-19; reasons in the plan document,
-# sections 8 and 10.9). The later steps use this list only. The correction is NOT chosen: the review favoured depth,
-# the user reopened the choice on 2026-11-20; step 5 (5_annotation.py) runs both and the decision follows it.
+# Pseudo-count analysis: list chosen after the review of its step 4 (4_review.py; decided by the user 2026-11-19;
+# reasons in plans/ncd_pseudo_ratio_exploration.md, sections 8 and 10.9). Its later steps use this list only. The
+# correction is NOT chosen in either analysis: both corrections are carried through the later steps (the user keeps
+# the choice open, 2026-11-21).
 CHOSEN_LIST = "primary"        # V-abs first 500
 BIG = 1 << 21   # packs (nuclear, cytoplasmic) counts of one pair into one integer
 

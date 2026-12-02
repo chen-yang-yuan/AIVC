@@ -9,6 +9,7 @@
         enrich-push enrich-push-dry \
         ncd-push ncd-push-dry ncd-pull ncd-pull-dry \
         ncd-raw-push ncd-raw-push-dry ncd-raw-pull ncd-raw-pull-dry \
+        ncd-module-pull ncd-module-pull-dry \
         env-check env-create env-update env-recreate
 
 # ----------------------------
@@ -166,6 +167,23 @@ ncd-raw-pull-dry:
 	rsync $(RSYNC_PULL) --dry-run \
 	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_RAW)/4_embedding"/ \
 	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_RAW)/4_embedding"/
+
+# Module-level NCD analysis, steps computed on HGCC (code/1_exploration/2_ncd/module/1a_structure.sh).
+# ncd-module-pull: the parts written by the jobs, output/1_exploration/ncd/module/**/parts/ -> local (local files
+#                  that are newer than the HGCC copy are kept). Nothing else of the folder is transferred.
+NCD_MODULE := module
+# The pattern '**/parts/**' is the form the rsync of macOS (openrsync) accepts; 'parts/**' transfers nothing there.
+NCD_MODULE_FILTER := --include='*/' --include='**/parts/**' --exclude='*' --prune-empty-dirs
+ncd-module-pull:
+	@mkdir -p "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_MODULE)"
+	rsync $(RSYNC_PULL) $(NCD_MODULE_FILTER) \
+	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_MODULE)"/ \
+	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_MODULE)"/
+
+ncd-module-pull-dry:
+	rsync $(RSYNC_PULL) --dry-run $(NCD_MODULE_FILTER) \
+	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_MODULE)"/ \
+	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_MODULE)"/
 
 # Pull granule_adata.h5ad from HGCC -> local data
 pull_granule_data:

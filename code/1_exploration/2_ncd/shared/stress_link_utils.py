@@ -1,5 +1,7 @@
-"""Helpers of step 6 (6_stress.py; plans/ncd_pseudo_ratio_exploration.md, section 5.7): the link of the NCD substates to
-tumor stress. The statistics and the figure helpers are those of the stress analysis of the cytoplasmic substates
+"""Helpers of step 6 of both NCD analyses (6_stress.py in pseudo_ratio/ and raw_ratio/;
+plans/ncd_pseudo_ratio_exploration.md, section 5.7, and plans/ncd_raw_ratio_exploration.md, section 6.6): the link of
+the NCD substates to tumor stress. The labels, the embedding and the output folder are those of the active analysis
+(nr.use_score, called by a raw-ratio script before this module is imported). The statistics and the figure helpers are those of the stress analysis of the cytoplasmic substates
 (1_cytoplasmic/stress_utils.py and stress_figures.py, imported and not changed); this module holds what is inline
 code in 1_cytoplasmic/6_stress_substates.ipynb (the loops over axes and labels, the information analysis, the
 summaries), the reading of the inputs for the cells of the NCD analysis, and the figures with more than three series.
@@ -33,7 +35,8 @@ STEP = "6_stress"
 B_BOOT = 100                    # block-bootstrap resamples (200 um tiles, drawn within sample)
 B_BOOT_QUICK = 10
 N_FOLDS = 5                     # spatial-block folds of the cross-validation
-EXCLUDED = ["Low depth"]        # labels left out of the association measures, as in the cytoplasmic analysis
+EXCLUDED = ["Low depth"]        # labels left out of the association measures, as in the cytoplasmic analysis (a label of the
+                                # pseudo-count analysis and a substate of the reference labels; no label of the raw-ratio analysis)
 N_HEADLINE = 3                  # spatial figures: the pairs reproducible within sample with the largest |log2 OR|, one per label
 N_FOREST = 16
 MIN_ABS = 0.5                   # reproducible: |log2 OR| or |log2 enrichment| above this, CI excludes 0,

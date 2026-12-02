@@ -703,8 +703,8 @@ All decided on 2026-11-18 by the user unless noted; the Log has the order of eve
 Open:
 
 - The model without kappa (advisor's alternative 2), after the ratio analyses.
-- The parallel analysis on the raw ratio (`plans/ncd_raw_ratio_exploration.md`): its gene selection is done
-  (2026-11-22; target list V-null 500), its embedding is not started. No comparison of the substates of the two
+- The parallel analysis on the raw ratio (`plans/ncd_raw_ratio_exploration.md`): its gene selection (target list V-null 500)
+  and its embedding under both corrections are done (2026-11-22); its annotation and its stress link under both corrections are done (2026-11-23). No comparison of the substates of the two
   scores is planned (user, 2026-11-22).
 - 250 genes as a further nested check of the list size.
 - Q20 as a sensitivity check, if a result looks fragile.
@@ -2042,3 +2042,7 @@ not test; the gain over nuclear expression is not separated from abundance; one 
 - 2026-11-22 (raw-ratio analysis, pointer only): its target list is V-null 500 (user). The user decided that the
   substates of the two scores are not compared, because the target lists differ; the two analyses are kept
   parallel. §2 and the open points of §8 say so. Nothing of this analysis changed.
+- 2026-11-22 (raw-ratio analysis, pointer only): its embedding step is run and reviewed under both corrections
+  (`plans/ncd_raw_ratio_exploration.md`, §11.3). The open point of §8 says so. For it, three figure layouts of
+  `shared/review_utils.py` were changed (legend position, title, spacing); no number of this analysis changed and
+  its outputs were not rewritten.
