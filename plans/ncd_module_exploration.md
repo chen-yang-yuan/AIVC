@@ -3,8 +3,9 @@
 Status (2026-12-02): step 0 (gene baselines and gene-level residuals at rung 0) is implemented, run and audited
 twice; procedure in 8.1, results in 13.1. Step 1 is split in two (section 5). Step 1a (is there module structure
 in the gene-level NCD; procedure in 8.3) is implemented and checked on a subsample; its full run is on HGCC (user,
-2026-11-30) and its results are pending (13.2). The code was audited and corrected before the HGCC run (2026-12-02, 8.3); the
-run is not submitted yet. Step 1b (the modules) is not started and waits for the review of 1a. No module is found yet and no stress score is read.
+2026-11-30) and its results are pending (13.2). The code was audited and corrected before the HGCC run (2026-12-02, 8.3). The
+run was submitted (job 5098595, 2026-12-02): one of the nine tasks (6, CC data) failed at the start of conda and is to
+be rerun (8.3); the other eight are not reported as failed. Step 1b (the modules) is not started and waits for the review of 1a. No module is found yet and no stress score is read.
 
 Maintenance rule: the sections hold the latest status and decisions only. Text that is superseded is deleted
 from the sections; the history is in the Log.
@@ -430,6 +431,13 @@ full-size check). Corrected:
   The filter of `make ncd-module-pull` transferred nothing with the rsync of macOS; pattern corrected and tested.
 - Smaller: mirror pairs counted exactly; guard against a gene with constant z; dead code removed.
 
+First HGCC run (job 5098595, 2026-12-02): task 6 (CC data) stopped after 4 seconds, with conda's crash report,
+while the wrapper activated `preprocessing-env`; Python did not start. The analysis code, the data and the memory
+are not involved. Likely cause (inferred; the error line at the top of the report has not been seen): the nine
+tasks started conda at the same moment. Repair: rerun of the task alone (`sbatch --array=6 1a_structure.sh`);
+the other parts stay valid, as the parts are independent and the code that computes is unchanged. The wrapper
+now tries the activation up to three times with a random wait between the tries.
+
 Checked and kept: part A without centring the genes (centring changes the first five eigenvalues of BC at full
 size by at most 0.5 %, eigenvectors identical to 0.9998); random streams, baselines, z, the matching.
 
@@ -683,20 +691,20 @@ Pending: the full run is on HGCC. The development run on a subsample (20,000 cel
 K = 2, 3, 5, 8; final code of 2026-12-02) is not a result; it is too small for a count of modules. What it
 showed, to be confirmed on the full run:
 
-- The data have shared structure beyond the lean: the second eigenvalue between the halves is 3.7 / 3.5 / 1.7 in
-  BC / OC / CC against 2.0 / 2.1 / 1.4 in null (ii), which is at its noise floor from rank 2 on. In the
+- The data have shared structure beyond the lean: the second eigenvalue between the halves is 3.8 / 3.5 / 1.8 in
+  BC / OC / CC against 1.9 / 2.0 / 1.4 in null (ii), which is at its noise floor from rank 2 on. In the
   full-size check of BC the eigenvalues 2 to 5 are 3.42, 1.49, 1.07, 0.95 against a floor of 0.52 (null (ii):
   0.61 at rank 2).
-- The first eigenvalue is the lean and equals that of null (ii) (21.9 / 19.7 / 14.5 against 21.9 / 20.6 / 13.8).
-- NMF, signed loadings: the components of null (i) have a stability of 0.02 or less; the most stable data
+- The first eigenvalue is the lean and equals that of null (ii) (22.0 / 19.7 / 14.6 against 22.2 / 20.6 / 14.2).
+- NMF, signed loadings: the components of null (i) have a stability of 0.03 or less; the most stable data
   components reach 0.92 at K = 2 and 3 and are the two ends of the lean (matched in null (ii)). Data components
-  beyond the nulls at K = 3, 5, 8: 1, 1, 4 / 1, 1, 2 / 0, 2, 4. Of these 16, 9 have a stability of 0.26 to
-  0.58 and 7 of 0.05 or less.
-- The noise level is the maximum of one null draw and lies near 0 (0.007 to 0.016), so "above the noise level"
-  is a lenient class, as the 7 components above show. The limit of the stability is to be set at the review of
+  beyond the nulls at K = 3, 5, 8: 1, 1, 5 / 1, 1, 3 / 0, 2, 3. Of these 17, 8 have a stability of 0.28 to
+  0.57 and 9 of 0.15 or less.
+- The noise level is the maximum of one null draw and lies near 0 (0.001 to 0.029), so "above the noise level"
+  is a lenient class, as the 9 components above show. The limit of the stability is to be set at the review of
   the full run; it is applied in the assembly, and the stabilities are in `components.csv`.
 - The reconstruction error is 0.82 to 0.84 for data and nulls alike: most of the matrix is counting noise.
-- 13 of 180 fits reached 2000 iterations.
+- 12 of 180 fits reached 2000 iterations.
 
 ## Log
 
@@ -755,3 +763,6 @@ showed, to be confirmed on the full run:
   idle). Now: 9 independent tasks (sample x data set, own random streams), 16 fits side by side with one thread
   each, long fits first; the comparison with the nulls moved to the assembly. Thread scaling measured locally
   (8.3, item 8).
+- 2026-12-02: first HGCC run of step 1a (job 5098595). Task 6 (CC data) failed after 4 seconds in the activation
+  of the conda environment (conda's own crash, most likely the simultaneous start of the nine tasks); no failure
+  of the analysis. To be rerun alone by the user. `1a_structure.sh` retries the activation (three tries).

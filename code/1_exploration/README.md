@@ -155,7 +155,7 @@ Step 1a on HGCC:
 | 1 | Local, repo root | `make push` |
 | 2 | HGCC | `cd ~/hulab/projects/AIVC && git pull` |
 | 3 | HGCC | `cd ~/hulab/projects/AIVC/code/1_exploration/2_ncd/module && mkdir -p logs && sbatch 1a_structure.sh` (`logs/` is not in git and SLURM needs it before the job starts) |
-| 4 | HGCC | `squeue -u $USER`; `tail logs/ncd_module_1a_<job>_<task>.out`; a failed task: `sbatch --array=<ids> 1a_structure.sh` |
+| 4 | HGCC | `squeue -u $USER`; `tail logs/ncd_module_1a_<job>_<task>.out`; a failed task: `sbatch --array=<ids> 1a_structure.sh` (only the failed ids; the parts are independent. The wrapper retries the conda activation, which can crash when the tasks start together) |
 | 5 | Local, repo root | `make ncd-module-pull-dry`, then `make ncd-module-pull` (only the `parts/` folders) |
 | 6 | Local, `2_ncd/module/` | `python 1a_structure.py --assemble` (tables and figures from the parts) |
 

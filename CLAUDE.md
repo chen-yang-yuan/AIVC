@@ -110,7 +110,7 @@ data processing, outcome definition and the completed exploratory stage; model i
     halves, NMF of [z+, z-] with stability and both nulls, components compared on signed loadings; procedure in
     its 8.3) is implemented and audited (2026-12-02); its full run goes to HGCC (9 tasks, sample x data set; `mkdir -p logs` before
     `sbatch`; `make ncd-module-pull`, then `--assemble` locally; commands in `code/1_exploration/README.md`),
-    not submitted yet, results pending. 1b (the modules) waits for the review of 1a. The matrix of
+    submitted 2026-12-02 (one task to rerun), results pending. 1b (the modules) waits for the review of 1a. The matrix of
     the search is z, not expression (to confirm with the advisor); the cell universe is open. One step at a time.
   - `plans/ncd_exploration_stale_residual_model.md` — STALE (2026-11-18). The first NCD analysis (binomial
     residual with a per-cell shift and scale; negative for 634 and 545 genes). The advisor judged the model

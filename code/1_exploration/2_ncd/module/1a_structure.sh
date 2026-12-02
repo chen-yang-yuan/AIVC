@@ -38,8 +38,19 @@ set -euo pipefail
 
 module purge
 module load miniconda3
-eval "$(conda shell.bash hook)"
-conda activate preprocessing-env
+# The tasks of an array start at the same moment, and conda can crash when several start it at once (task 6 of
+# job 5098595). So the activation is tried up to three times, with a random wait between the tries.
+activated=0
+for try in 1 2 3; do
+    if hook="$(conda shell.bash hook)" && eval "$hook" && conda activate preprocessing-env \
+            && [ "${CONDA_DEFAULT_ENV:-}" = "preprocessing-env" ]; then
+        activated=1
+        break
+    fi
+    echo "conda activation failed (try $try of 3)"
+    sleep $((5 + RANDOM % 20))
+done
+if [ "$activated" != 1 ]; then echo "preprocessing-env could not be activated"; exit 1; fi
 
 cd ~/hulab/projects/AIVC/code/1_exploration/2_ncd/module
 
