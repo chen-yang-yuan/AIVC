@@ -90,28 +90,41 @@ data processing, outcome definition and the completed exploratory stage; model i
     chance. All planned steps are run. Future direction (user, not started): finer groups of tumor cells and their
     real response (NCD) to environmental stress. Helper module `pathway/pathway_utils.py`; code in `code/1_exploration/2_ncd/pathway/`,
     output in `output/1_exploration/ncd/pathway/` (file lists in its `README.md`).
-  - `plans/ncd_module_exploration.md` — the revision of the pathway-level analysis after the advisor's comments
-    (created 2026-11-29), parallel to it; the pathway analysis, its code and output stay untouched. Same
-    framework (BC, OC, CC each on its own, NCD of a gene set correlated with stress, no clustering). Changed:
-    the score is a gene-level residual in a binomial model of the split (log odds ratio against a baseline),
-    aggregated with signs over a gene set; the gene sets are data-driven modules (NMF) found per sample, tested
-    for enrichment and matched across samples; the 50 curated programs are not scored. Adjustment ladder: rung 0
-    gene baseline, rung 1 cell baseline, each run through to the stress correlation and reviewed before the
-    next; nothing else is planned and the per-cell scale of the stale model is excluded. Code in
-    `code/1_exploration/2_ncd/module/` (helper `module_utils.py`, which imports `pathway_utils` unchanged and
-    whose `step_dir` only allows folders inside `output/1_exploration/ncd/module/`), output there (file lists in
-    its `README.md`). Step 0 (`0_baseline.py`, 30 min: gene baselines, gene-level residuals against two nulls in
-    single cells and neighbourhoods, the all-gene component; no stress, no modules) is run and audited
-    twice (2026-11-29; procedure in its 8.1, results in 13.1). Decided by the user for the module search (2026-11-29):
-    genes with at least 0.03 transcripts per cell in the sample (checks 0.02, 0.05); z as input, the effect size
-    delta as the reported score; units of 20 neighbours (single cells as check); the all-gene component kept and
-    reported as a module, others judged against the lean-only null. Step 1 is split (2026-11-30): 1a
-    (`1a_structure.py` + `.sh`: is there module structure in the matrix of z; eigenvalues between transcript
-    halves, NMF of [z+, z-] with stability and both nulls, components compared on signed loadings; procedure in
-    its 8.3) is implemented and audited (2026-12-02); its full run goes to HGCC (9 tasks, sample x data set; `mkdir -p logs` before
-    `sbatch`; `make ncd-module-pull`, then `--assemble` locally; commands in `code/1_exploration/README.md`),
-    submitted 2026-12-02 (one task to rerun), results pending. 1b (the modules) waits for the review of 1a. The matrix of
-    the search is z, not expression (to confirm with the advisor); the cell universe is open. One step at a time.
+  - `plans/ncd_module_gene_baseline.md` and `plans/ncd_module_cell_baseline.md` — the residual-based NCD
+    analysis, reframed 2026-12-04 after the talk with the advisor into two parallel, self-contained tasks: gene
+    baseline (first) and gene + cell baseline (later; it removes the cell-wide lean and may overcorrect; neither
+    is preferred; a comparison follows when both are complete). The advisor wants clear signals with few
+    technical details: tumor substates with a spatial pattern and their link to tumor stress. Framing of both
+    tasks (user): BC, OC, CC each on its own; all tumor cells (no "active cells"); score = residual of the
+    cytoplasm / nucleus split against the baseline, summed over a gene group in a single cell (genes are
+    grouped, cells are not pooled, also not in a check); features = the 46 primary curated programs of the
+    pathway analysis (the 4 compact ones dropped); unsupervised clustering into substates (UMAP, tissue maps,
+    heat maps, labels by NCD), then substates and scores against the 26 stress axes and 10 composites; single
+    genes always run as a check. Steps: 0 baseline, 1 scores, 2 substates, 3 stress, 4 summary; every script is
+    new, one step at a time after the user's go-ahead; steps and results are described in full technical
+    detail, unnecessary sophisticated checks are left out. A search for data-driven modules is not part of the
+    sequence: in single cells it fails (it finds expression programs and misses a planted module); it is a
+    later exploratory step (gene-baseline document, section 9; scripts in
+    `module/old/module_search_single_cells/`). State: gene-baseline step 0 (`gene_baseline/0_baseline.py`,
+    local, 13 s) and step 1 (`1_scores.py`, local, 5 min: program and single-gene scores, comparison with the
+    plain ratio) run and audited 2026-12-04 (results in its 13.1, 13.2: programs give a real ratio in 72 to 92 % of the cells
+    against under 1 % for single genes; the residual score removes the fixed values and agrees slightly better
+    between transcript halves than the plain ratio; program scores follow the lean, Spearman 0.4 to 0.86). Step 2
+    (substates) is split (user): 2a embedding and clustering on three feature sets (pooled program z, program z
+    with equal weight per gene, single-gene z; a grid of components, neighbours and resolutions; `2a_embedding.py` + `.sh`, HGCC array of 9 tasks, `make
+    ncd-module-push` before and `make ncd-module-pull` after; commands in `code/1_exploration/README.md`) is
+    implemented and waits for the user's run; 2b (review and annotation, local) is implemented after 2a is back. Code in
+    `code/1_exploration/2_ncd/module/gene_baseline|cell_baseline|shared/`, output in
+    `output/1_exploration/ncd/module/gene_baseline|cell_baseline/`.
+  - `plans/ncd_module_exploration_archive.md` — ARCHIVE (2026-12-04) of the first version of that analysis
+    (created 2026-11-29): gene-level residual, data-driven modules (NMF), adjustment ladder, units of 20
+    neighbours. Its step 0 (`module/old/0_baseline.py`) and step 1a (`module/old/1a_structure.py` + `.sh`, HGCC array of
+    9 tasks, `make ncd-module-pull`, `--assemble` locally) are run and audited (2026-12-02); helper
+    `module/old/module_utils.py`; outputs in `output/1_exploration/ncd/module/old/`.
+    Findings kept as background: the score over all genes (cell-wide lean) is reliable in single cells and
+    follows the nucleus share of the cell area (about -0.8); one gene in one cell carries little; beyond the
+    lean few modules hold up (BC 2 to 3, OC 1, CC 0). These scripts and outputs are the record of the first
+    version and are not extended.
   - `plans/ncd_exploration_stale_residual_model.md` — STALE (2026-11-18). The first NCD analysis (binomial
     residual with a per-cell shift and scale; negative for 634 and 545 genes). The advisor judged the model
     wrong; kept for reference. Its scripts are in `code/1_exploration/old/ncd_residual/`, its outputs and logs
@@ -133,7 +146,7 @@ make out-pull            # rsync HGCC output/ -> local output/ (never overwrites
 make pull_granule_data   # pull processed_data/granule_adata.h5ad files from HGCC
 make ncd-push            # NCD pseudo-ratio step 4: gene lists -> HGCC;  make ncd-pull: results of 4_embedding -> local
 make ncd-raw-push        # NCD raw-ratio step 4R: gene lists -> HGCC;  make ncd-raw-pull: results of 4_embedding -> local
-make ncd-module-pull     # NCD module analysis: parts/ folders written by the HGCC jobs -> local
+make ncd-module-push     # NCD module analysis: program list -> HGCC;  make ncd-module-pull: parts/ of the HGCC jobs -> local
 ```
 
 Add `-dry` to rsync targets to preview. Run `make` from the repo root.
@@ -148,7 +161,9 @@ There is no build, test suite, or linter.
 
 - Python scripts and notebooks use relative paths `../../data/{dataset}/` and `../../output/{dataset}/`
   (`../../../` in the subfolders of `code/1_exploration/`, which sit one level deeper, and `../../../../` in
-  `code/1_exploration/2_ncd/shared|pseudo_ratio|raw_ratio|pathway|module/`), so the
+  `code/1_exploration/2_ncd/shared|pseudo_ratio|raw_ratio|pathway/`; the scripts in
+  `2_ncd/module/gene_baseline|cell_baseline/` take their paths from `module/shared/residual_utils.py`, which
+  resolves them from its own location), so the
   working directory must be the script's own folder. Do not run them from the repo root.
 - `data/` and `output/` are gitignored except `data/_utils/`. `code/old/` and `code/test/` are ignored scratch;
   every archive folder `code/**/old/` is gitignored too (local and Dropbox only). `code/1_exploration/old/` is

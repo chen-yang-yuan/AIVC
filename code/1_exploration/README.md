@@ -10,7 +10,7 @@ per analysis; outputs in `output/1_exploration/`.
 | `2_ncd/pseudo_ratio/` | NCD as the pseudo-count log ratio log2((c + 1) / (n + 1)), steps 2 to 6 | `plans/ncd_pseudo_ratio_exploration.md` |
 | `2_ncd/raw_ratio/` | NCD as the raw ratio c / n with rule-based values, analysed on its log2 scale; the same steps 2 to 6 with scripts that mirror `pseudo_ratio/`: `2_selection.py` (step 2R, local, 8 min) and `3_audit.py` (step 3R, local, 5 min), `4_embedding.py` + `.sh` (step 4R, HGCC, 8 tasks, 24 to 52 min each) and `4_review.py` (local, 40 s), `5_annotation.py` (step 5R, local, about 3 min), `6_stress.py` (step 6R, local, 19 min); all run; chosen list V-null 500 | `plans/ncd_raw_ratio_exploration.md` |
 | `2_ncd/pathway/` | NCD at pathway level within each of BC, OC and CC (no pooling, no clustering): gene programs with pooled counts, to be correlated with the stress sources. Steps 0, 1, 1b, 1c and 2 and 3 are run (section "Pathway steps" at the end of this file) | `plans/ncd_pathway_exploration.md` |
-| `2_ncd/module/` | Revision of the pathway-level analysis: NCD as a gene-level residual against a gene baseline (binomial model, log odds ratio), data-driven gene modules per sample. The pathway analysis is not changed. Step 0 is run and audited; step 1a (module structure) is implemented, full run on HGCC pending; step 1b (modules) is not started | `plans/ncd_module_exploration.md` |
+| `2_ncd/module/` | Residual-based NCD (binomial model, residual against a baseline) of gene groups in single tumor cells; substates by clustering and their link to stress, per sample. Two tasks: `gene_baseline/` (steps 0 and 1 run; step 2a to be run on HGCC) and `cell_baseline/` (not started), helper in `shared/`; first version in `old/` | `plans/ncd_module_gene_baseline.md`, `plans/ncd_module_cell_baseline.md` |
 | `old/` | Archive (first exploration design, first NCD analysis); gitignored, do not run | |
 
 `subtype_utils.py` is shared by the two analyses (gene programs, substate labels and colours, GMT reader). The
@@ -134,34 +134,43 @@ score at import; `5_annotation.py` does the same before it imports `annotation_u
 
 ### Module steps (`2_ncd/module/`)
 
-Revision of the pathway-level analysis (`plans/ncd_module_exploration.md`): gene-level residuals and data-driven
-gene modules, within each of BC, OC and CC. Every script is run from `2_ncd/module/` in `AIVC-env`, locally unless stated. One
-step at a time, each after the user's go-ahead. Outputs in `output/1_exploration/ncd/module/<step>/` (file lists
-in the `README.md` of that folder); `--quick` writes to `<step>_quick/`. Logs in `module/logs/<script>.log`
-(written by redirecting the output). Nothing in `2_ncd/pathway/` or `output/1_exploration/ncd/pathway/` is
-written: `module_utils.step_dir` refuses a folder outside `ncd/module/`, and the module switches off the bytecode
-cache before it imports `pathway_utils`.
+Residual-based NCD of gene groups in single tumor cells, substates and their link to stress, within each of BC,
+OC and CC. Two parallel tasks: gene baseline (`plans/ncd_module_gene_baseline.md`, first) and gene + cell
+baseline (`plans/ncd_module_cell_baseline.md`, not started). Scripts in `module/gene_baseline/` and
+`module/cell_baseline/`, helper `module/shared/residual_utils.py` (paths resolved from its own location; it
+refuses to write outside `output/1_exploration/ncd/module/gene_baseline|cell_baseline/`). Every script is run from
+its own folder in `AIVC-env`. One step at a time, each after the user's go-ahead. `--quick` writes to
+`<step>_quick/`. The first version (gene-level residuals, NMF modules, units of 20 neighbours;
+`plans/ncd_module_exploration_archive.md`) is in `module/old/` (not in git) with outputs in
+`output/1_exploration/ncd/module/old/`; do not run. `module/old/module_search_single_cells/` holds the search for
+data-driven modules in single cells, tested on 2026-12-04 and not part of the analysis (plan document, section 9).
+
+Gene-baseline task:
 
 | Step | Command | Time | What |
 |---|---|---|---|
-| 0 | `python 0_baseline.py` (`--quick`: 20,000 cells and 5000 anchor cells per sample) | 30 min (4 min) | baseline split of every gene per sample and its agreement between samples; gene-level NCD at rung 0 (residual against the gene baseline) in single cells and in neighbourhoods of 10, 20, 50 cells: excess variance and split-half reliability against a null without NCD and a lean-only null; gene cut-off table; the all-gene component; tissue maps. Unit statistics on 40,000 random anchor cells per sample (units from all cells). No stress score, no modules. Procedure in section 8.1 of the plan document |
+| 0 | `cd 2_ncd/module/gene_baseline && python 0_baseline.py` (`--quick`: 20,000 cells per sample) | 13 s | baseline split of every gene per sample (b = log(c / n), pi = c / t), genes with at least 0.03 transcripts per cell, agreement of the baselines between samples; output `gene_baseline/0_baseline/` |
+| 1 | `python 1_scores.py` (`--quick`: 20,000 cells per sample) | 5 min (1 min) | residual-based scores (z, delta) of the 46 primary curated programs and of the abundant single genes in every tumor cell, no pooling of cells; classes of the cells (empty, one-sided, two-sided); comparison with the plain ratio (agreement between two halves of the transcripts); output `gene_baseline/1_scores/` |
+| 2a | HGCC: `sbatch 2a_embedding.sh` (array of 9 tasks; steps below). Locally one task: `python 2a_embedding.py --sample 0\|1\|2 --features pooled\|equal\|genes [--quick]` | under 1 h per task expected (largest task 89 min locally on 8 cores; 3 to 10 min with `--quick`) | per sample and feature set (pooled program z, program z with equal weight per gene, single-gene z): PCA, then a grid of settings (components used x neighbours: 10 for the program sets, 8 for the genes): neighbour graph, Leiden at nine resolutions, UMAP; every setting repeated on two halves of the transcripts; output `gene_baseline/2a_embedding/parts/<sample>/<set>/` |
+| 2b, 3, 4 | not implemented | | review and annotation of the substates, stress, summary |
 
-| 1a | HGCC: `sbatch 1a_structure.sh` (array of 9 tasks, one per sample and data set); local: `python 1a_structure.py --assemble`. `--quick`: both stages locally on a subsample | estimated 15 to 45 min per task, not measured; 6 h limit (24 min) | module structure of the gene-level NCD at rung 0: eigenvalues of the gene-gene covariance of z between two halves of the transcripts; NMF of [z+, z-] for K = 2 to 15 with stability between halves of the transcripts and of the tissue; both nulls. No module list is fixed. Procedure in section 8.3 of the plan document |
+Step 2a on HGCC (task id = 3 x sample + set; samples BC, OC, CC; sets pooled, equal, genes; 16 cores, 64 G, limit 8 h per task):
 
-Step 1a on HGCC:
-
-| # | Where | Command |
+| | Where | Command |
 |---|---|---|
-| 1 | Local, repo root | `make push` |
+| 1 | local, repo root | `make push` ; `make ncd-module-push` (sends `output/1_exploration/ncd/pathway/0_programs/programs.gmt`) |
 | 2 | HGCC | `cd ~/hulab/projects/AIVC && git pull` |
-| 3 | HGCC | `cd ~/hulab/projects/AIVC/code/1_exploration/2_ncd/module && mkdir -p logs && sbatch 1a_structure.sh` (`logs/` is not in git and SLURM needs it before the job starts) |
-| 4 | HGCC | `squeue -u $USER`; `tail logs/ncd_module_1a_<job>_<task>.out`; a failed task: `sbatch --array=<ids> 1a_structure.sh` (only the failed ids; the parts are independent. The wrapper retries the conda activation, which can crash when the tasks start together) |
-| 5 | Local, repo root | `make ncd-module-pull-dry`, then `make ncd-module-pull` (only the `parts/` folders) |
-| 6 | Local, `2_ncd/module/` | `python 1a_structure.py --assemble` (tables and figures from the parts) |
+| 3 | HGCC | `cd code/1_exploration/2_ncd/module/gene_baseline && mkdir -p logs && sbatch 2a_embedding.sh` |
+| 4 | HGCC | `squeue -u $USER` ; `tail logs/ncd_gb_2a_<job>_<task>.out` ; finished when 9 files `done.txt` exist under `output/1_exploration/ncd/module/gene_baseline/2a_embedding/parts/` |
+| 5 | HGCC, a failed task | `sbatch --array=<ids> 2a_embedding.sh` (a task recomputes its part from the start) |
+| 6 | local, repo root | `make ncd-module-pull-dry` ; `make ncd-module-pull` |
 
-`module_utils.py`: constants, `step_dir`, `load_sample`, the model (`gene_baseline`, `pairs`, `expected_fraction`,
-`residuals`, `fit_cell_shift`), units (`anchor_cells`, `unit_matrix`, `unit_sums`, `unit_ncd`, `z_matrix`), halves and nulls (`thin`,
-`null_counts`).
+`residual_utils.py`: constants, `step_dir`, `save_figure`, `load_counts` (tumor cells with at least one nuclear
+transcript, protein-coding genes), `gene_baseline`, `load_programs` (the primary programs of the pathway analysis,
+read only), `residuals`, `scores` (z and delta), `plain_ratio` (log2 ratio with the rules, class of a cell),
+`thin` (two halves of the transcripts), `gene_z` (gene-level z, sparse) and `feature_matrix` (the three feature
+sets of step 2a). It holds what the steps run so far need; functions are added
+with the step that first uses them.
 
 ### Pathway steps (`2_ncd/pathway/`)
 

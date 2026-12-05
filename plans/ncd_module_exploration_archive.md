@@ -1,11 +1,13 @@
 # Nucleocytoplasmic discordance (NCD) of data-driven gene modules, within each sample: plan
 
+**ARCHIVE (2026-12-04): technical record of the first version (steps 0 and 1a); superseded by `ncd_module_gene_baseline.md` and `ncd_module_cell_baseline.md`. Not updated any more.**
+
 Status (2026-12-02): step 0 (gene baselines and gene-level residuals at rung 0) is implemented, run and audited
 twice; procedure in 8.1, results in 13.1. Step 1 is split in two (section 5). Step 1a (is there module structure
-in the gene-level NCD; procedure in 8.3) is implemented and checked on a subsample; its full run is on HGCC (user,
-2026-11-30) and its results are pending (13.2). The code was audited and corrected before the HGCC run (2026-12-02, 8.3). The
-run was submitted (job 5098595, 2026-12-02): one of the nine tasks (6, CC data) failed at the start of conda and is to
-be rerun (8.3); the other eight are not reported as failed. Step 1b (the modules) is not started and waits for the review of 1a. No module is found yet and no stress score is read.
+in the gene-level NCD; procedure in 8.3) is implemented, audited (2026-12-02), run in full on HGCC (job 5098595, nine
+tasks; task 6 rerun after a start-up failure of conda, 8.3) and assembled and reviewed locally (2026-12-02; results
+in 13.2). Answer: there is shared structure beyond the lean in BC and OC, little in CC; few components are both
+reproducible and beyond the nulls (BC 2 to 3, OC 1, CC 0 to 1). Step 1b (the modules) is not started and waits for the review of 1a. No module is found yet and no stress score is read.
 
 Maintenance rule: the sections hold the latest status and decisions only. Text that is superseded is deleted
 from the sections; the history is in the Log.
@@ -433,10 +435,13 @@ full-size check). Corrected:
 
 First HGCC run (job 5098595, 2026-12-02): task 6 (CC data) stopped after 4 seconds, with conda's crash report,
 while the wrapper activated `preprocessing-env`; Python did not start. The analysis code, the data and the memory
-are not involved. Likely cause (inferred; the error line at the top of the report has not been seen): the nine
-tasks started conda at the same moment. Repair: rerun of the task alone (`sbatch --array=6 1a_structure.sh`);
+are not involved. Error in the log: conda's own Python could not open one of its library files
+(`lib-dynload/_socket...so`, "cannot open shared object file") in the shared installation on BeeGFS, on node12.
+The file exists (the other eight tasks used the same installation), so it was a momentary failure of the file
+system at the start of the task. The eight other parts are confirmed complete (`done.txt`). Repair: rerun of the task alone (`sbatch --array=6 1a_structure.sh`);
 the other parts stay valid, as the parts are independent and the code that computes is unchanged. The wrapper
-now tries the activation up to three times with a random wait between the tries.
+now tries the activation up to three times with a random wait between the tries. If the task fails again on
+node12: `sbatch --array=6 --exclude=node12 1a_structure.sh`.
 
 Checked and kept: part A without centring the genes (centring changes the first five eigenvalues of BC at full
 size by at most 0.5 %, eigenvectors identical to 0.9998); random streams, baselines, z, the matching.
@@ -687,24 +692,84 @@ The numbers of genes above null (ii) depend on one draw of the null and one spli
 
 ### 13.2 Step 1a: module structure at rung 0
 
-Pending: the full run is on HGCC. The development run on a subsample (20,000 cells, 5,000 units per sample,
-K = 2, 3, 5, 8; final code of 2026-12-02) is not a result; it is too small for a count of modules. What it
-showed, to be confirmed on the full run:
+Full run (HGCC job 5098595, assembled 2026-12-02; `1a_structure/R0_gene/`). Values in the order BC / OC / CC.
+Genes of the search 2209 / 2512 / 1613; 40,000 units per sample; K = 2 to 15. No stress score is read and no
+module list is fixed.
 
-- The data have shared structure beyond the lean: the second eigenvalue between the halves is 3.8 / 3.5 / 1.8 in
-  BC / OC / CC against 1.9 / 2.0 / 1.4 in null (ii), which is at its noise floor from rank 2 on. In the
-  full-size check of BC the eigenvalues 2 to 5 are 3.42, 1.49, 1.07, 0.95 against a floor of 0.52 (null (ii):
-  0.61 at rank 2).
-- The first eigenvalue is the lean and equals that of null (ii) (22.0 / 19.7 / 14.6 against 22.2 / 20.6 / 14.2).
-- NMF, signed loadings: the components of null (i) have a stability of 0.03 or less; the most stable data
-  components reach 0.92 at K = 2 and 3 and are the two ends of the lean (matched in null (ii)). Data components
-  beyond the nulls at K = 3, 5, 8: 1, 1, 5 / 1, 1, 3 / 0, 2, 3. Of these 17, 8 have a stability of 0.28 to
-  0.57 and 9 of 0.15 or less.
-- The noise level is the maximum of one null draw and lies near 0 (0.001 to 0.029), so "above the noise level"
-  is a lenient class, as the 9 components above show. The limit of the stability is to be set at the review of
-  the full run; it is applied in the assembly, and the stabilities are in `components.csv`.
-- The reconstruction error is 0.82 to 0.84 for data and nulls alike: most of the matrix is counting noise.
-- 12 of 180 fits reached 2000 iterations.
+A. Eigenvalues between the transcript halves (`spectrum.png`, `spectrum_summary.csv`):
+
+| | BC | OC | CC |
+|---|---|---|---|
+| Eigenvalue 1, data / null (ii) | 24.5 / 24.5 | 23.2 / 23.6 | 18.1 / 17.2 |
+| Eigenvalues 2 to 5, data | 3.43, 1.47, 1.07, 0.96 | 3.00, 2.17, 1.04, 0.91 | 1.20, 0.74, 0.55, 0.52 |
+| Eigenvalues 2 to 5, null (ii) | 0.62, 0.61, 0.58, 0.58 | 0.68, 0.51, 0.51, 0.50 | 0.87, 0.52, 0.35, 0.30 |
+| Noise floor, data | 0.53 | 0.49 | 0.25 |
+| Eigenvalues above 1.5 times the floor, data / null (ii) | 6 / 1 | 6 / 1 | 7 / 3 |
+
+- The first eigenvalue is the lean and equals that of null (ii). Null (i) lies on its noise floor throughout.
+- BC and OC have shared structure beyond the lean: about five eigenvalues stand clearly above null (ii), which
+  is at its floor from rank 2 (BC) or 3 (OC).
+- CC has little: its eigenvalues 2 to 5 are 1.4 to 1.7 times those of null (ii), and null (ii) itself has
+  three eigenvalues above the floor (the lean multiplied by the expression pattern, section 5).
+- In the gene-gene correlation (`<sample>/gene_correlation.png`) data and null (ii) look alike; the difference
+  shows small blocks in BC and OC and almost nothing in CC.
+
+B. NMF, signed loadings (`stability.png`, `components.csv`, `<sample>/loadings_K*.png`, `usage_maps_K*.png`):
+
+| K | Data components with stability of 0.7 or more | Beyond the nulls | Both |
+|---|---|---|---|
+| 2 | 2 / 2 / 2 | 0 / 0 / 0 | 0 / 0 / 0 |
+| 3 | 2 / 2 / 3 | 1 / 0 / 0 | 0 / 0 / 0 |
+| 4 | 4 / 4 / 4 | 2 / 1 / 0 | 2 / 1 / 0 |
+| 5 | 5 / 5 / 5 | 3 / 1 / 0 | 3 / 1 / 0 |
+| 6 | 3 / 5 / 6 | 4 / 2 / 0 | 1 / 1 / 0 |
+| 8 | 3 / 5 / 7 | 5 / 4 / 2 | 1 / 1 / 1 |
+| 10 | 4 / 4 / 4 | 8 / 5 / 1 | 2 / 1 / 0 |
+| 12 | 4 / 5 / 4 | 8 / 7 / 4 | 2 / 1 / 0 |
+| 15 | 4 / 4 / 5 | 8 / 8 / 5 | 2 / 1 / 0 |
+
+- Null (i): no component has a stability above 0.09 (noise level 0.06 / 0.05 / 0.09). Null (ii) has up to 7 / 7
+  / 11 components above the noise level, several with a stability above 0.9: the lean alone, multiplied by the
+  expression pattern, gives stable components. A stable component is therefore not evidence of a module; the
+  comparison with null (ii) is needed.
+- The most stable data components (0.9 to 0.99) are the two ends of the lean at every K (a mirror pair, cosine
+  0.9 or more with null (ii), Spearman of the usage with the all-gene component of 0.6 to 0.9 in size).
+- Components that are reproducible and beyond the nulls:
+  - BC, K = 4 to 5: three. (1) ESR1, PDZK1, NR4A1, MDM2 to the cytoplasm against CDH1, MPP7, ITGA3 (stability
+    0.73 to 0.74); (2) PABPC1L, LENG8, HNRNPH1, SRSF2, DDX39B, MLPH against EEF1G, SOD1, HSPB8, RTN4 (0.88); (3)
+    CDH1, APP, GRB2, SDC4 against PDZK1, ESR1, MYOF, MDM2 (0.81). At K = 10 to 15: two, SLC2A1, DAXX, CDKN1A,
+    TUBB against TRPS1, PDCD4, FASN, MLPH (0.76) and ESR1, PDZK1, GRHL2, ERBB3 against CTTN, MYH9, ANXA2 (0.70 to
+    0.72). The gene sets overlap across K but the components are not the same ones: (1) and (3) at K = 5 are
+    partly mirror images (ESR1 and PDZK1 on opposite sides).
+  - OC, K = 4 to 15: one, the same at every K. BCL6, CCN2, CCN1, DIS3L2, TFPI2, ADAMTS1 to the cytoplasm against
+    SRSF1, HNRNPD, HNRNPM, HNRNPH1, CD47, EWSR1 (stability 0.82 to 0.88, cosine with null (ii) 0.20 to 0.23,
+    usage unrelated to the all-gene component, rho -0.17 to 0.00). On the tissue it is confined to parts of the
+    left lobes. This is the clearest module of the step; it contains the pattern of HNRNPD and SRSF1 seen in step 0.
+  - CC: none, except one at K = 8 (DDX3X, STAT1, MX1, TARDBP against SDC4, PLAU, TFRC; 0.74) that is not
+    reproducible at other K (0.68 at K = 10, 0.49 at K = 15).
+- With larger K more components are beyond the nulls (8 / 8 / 5 at K = 15) but most are not reproducible: of all
+  79 such components the median stability is 0.48, a quarter are below 0.30, and 14 lie between 0.5 and 0.7 (BC
+  7, OC 3, CC 4). Among them are recognisable sets, for example proliferation genes (BIRC5, TOP2A, CDK1, MYBL2;
+  BC stability 0.43 to 0.48, OC 0.43 to 0.56).
+- The usage maps of the components form regions on the tissue, also for components matched in null (ii).
+- The reconstruction error is 0.82 to 0.84 for data and nulls alike, and falls by 0.008 from K = 2 to 15: most
+  of the matrix is counting noise.
+- Not converged (2000 iterations): 13 / 4 / 2 of 135 fits per sample, most of them fits of null (i) at K = 2 to
+  4; in the data only fits of BC at K = 3.
+
+Checks of the review: the counts of the summary recomputed from `components.csv` (equal); the cosine with the
+nulls of three components recomputed from `signed.npz` (equal to four decimals); all 17 figures read.
+
+Reading:
+
+- The structure of z at rung 0 is mostly the lean. Beyond it, BC and OC hold a small number of reproducible
+  components and CC nearly none. The count of modules that the data support at rung 0 is about 3, 1 and 0, not
+  10 to 15.
+- The limit of 0.7 on the stability is strict but the lower components do not form a clear second group; the
+  stabilities are continuous from 0.05 to 0.88.
+- Many genes of the reproducible components are known for a strongly nuclear or cytoplasmic baseline (splicing
+  factors, EEF1G). Whether a component is biology or a property of the segmentation in a tissue region is not
+  answered by this step.
 
 ## Log
 
@@ -764,5 +829,8 @@ showed, to be confirmed on the full run:
   each, long fits first; the comparison with the nulls moved to the assembly. Thread scaling measured locally
   (8.3, item 8).
 - 2026-12-02: first HGCC run of step 1a (job 5098595). Task 6 (CC data) failed after 4 seconds in the activation
-  of the conda environment (conda's own crash, most likely the simultaneous start of the nine tasks); no failure
-  of the analysis. To be rerun alone by the user. `1a_structure.sh` retries the activation (three tries).
+  of the conda environment (conda's Python could not open a library file of the shared installation on node12:
+  a momentary failure of the file system); no failure of the analysis. Eight parts confirmed complete. To be rerun alone by the user. `1a_structure.sh` retries the activation (three tries).
+- 2026-12-02: step 1a complete. Task 6 rerun by the user, parts pulled, assembly and review local. Structure
+  beyond the lean in BC and OC, little in CC; components both reproducible (0.7) and beyond the nulls: BC 2 to
+  3, OC 1 (stable from K = 4 to 15), CC 0 to 1. Results in 13.2. Step 1b waits for the user's decisions.
