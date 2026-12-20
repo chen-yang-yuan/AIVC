@@ -1,7 +1,10 @@
 # NCD substates of tumor cells and their link to stress, gene and cell baseline: plan
 
-Status (2026-12-04): plan only; not started. It starts after the gene-baseline task
-(`ncd_module_gene_baseline.md`) and the user's go-ahead. The first version of the analysis is the technical
+Status (2026-12-16): plan only; not started, on hold. The gene-baseline task (`ncd_module_gene_baseline.md`) is
+concluded (its section 14). The advisor does not want this task for now: he first wants to understand why the
+patterns of the raw-ratio analysis are not recovered later (`ncd_diagnosis.md`; other frameworks are
+recorded in `subcellular_framework_brainstorm.md`). This task starts only after
+the user's go-ahead. The first version of the analysis is the technical
 record in `ncd_module_exploration_archive.md`.
 
 Maintenance rule: the sections hold the latest status and decisions only; the history is in the Log.
@@ -68,7 +71,7 @@ The same steps as in the gene-baseline task, with new scripts, each after the us
 |---|---|---|
 | 0 Baseline | gene baselines and cell shifts per sample | to do |
 | 1 Scores | score of every program in every tumor cell; agreement between transcript halves; relation to the cell shift and the nucleus share | to do |
-| 2 Substates | 2a embedding and clustering per sample on three feature sets (pooled program score, program score with equal weight per gene, single genes; HGCC), 2b review and annotation (UMAP, tissue maps, heat map substates x programs, cell characteristics) | to do |
+| 2 Substates | 2a embedding and clustering per sample on three feature sets (pooled program score, program score with equal weight per gene, single genes; HGCC), 2b selection of the clustering and annotation (UMAP, tissue maps, heat map substates x programs, cell characteristics) | to do |
 | 3 Stress | substates and scores against the 26 stress axes and 10 composites | to do |
 | 4 Summary | one figure per sample; what the samples share | to do |
 
@@ -108,3 +111,15 @@ None yet.
 - 2026-12-04: the module search is removed from the sequence (user); features are the 46 curated programs; steps
   renumbered 0 to 4.
 - 2026-12-04: step 2 follows the gene-baseline task: three feature sets, split into 2a (HGCC) and 2b (local).
+- 2026-12-05: gene-baseline step 2b (selection run): the substates are bands of the lean and, beyond the lean, a
+  program score of one cell repeats with a correlation of 0.02 to 0.14 between transcript halves (median
+  program 0.04 to 0.07; `ncd_module_gene_baseline.md`, 13.4). This is what this task will work with once the lean is removed.
+- 2026-12-05: the gene-baseline task is concluded (`ncd_module_gene_baseline.md`, section 14): its substates are
+  levels of the cell-wide lean, no program is confirmed beyond the lean, and the links to stress are cell
+  geometry. This task inherits its steps (0 to 4), the three feature sets, `shared/residual_utils.py` and the
+  stress comparison of its step 3. The substates from cytoplasmic expression are not used here either (user).
+- 2026-12-06: on hold (user). The user checks with the advisor before this task proceeds or any candidate of
+  `subcellular_framework_brainstorm.md` is implemented. If the task runs, the gene classes of candidate F3 of
+  that document could be one more feature set.
+- 2026-12-16: the advisor does not want this task for now. He first asks why the patterns of the raw-ratio
+  analysis are not recovered later (diagnosis and diagnostic check now in `ncd_diagnosis.md`). The task stays on hold.

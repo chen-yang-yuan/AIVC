@@ -10,6 +10,7 @@
         ncd-push ncd-push-dry ncd-pull ncd-pull-dry \
         ncd-raw-push ncd-raw-push-dry ncd-raw-pull ncd-raw-pull-dry \
         ncd-module-push ncd-module-push-dry ncd-module-pull ncd-module-pull-dry \
+        ncd-diagnostic-pull ncd-diagnostic-pull-dry \
         env-check env-create env-update env-recreate
 
 # ----------------------------
@@ -205,6 +206,22 @@ ncd-module-pull-dry:
 	    $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_MODULE)/$$t"/ \
 	    "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_MODULE)/$$t"/ || true; \
 	done
+
+# NCD diagnostic check, last step (code/1_exploration/2_ncd/diagnostic/3_embedding.sh): embedding on the raw ratio
+# of gene programs. The job reads the program list sent by ncd-module-push.
+# ncd-diagnostic-pull: the results of the job, output/1_exploration/ncd/diagnostic/3_embedding/ -> local (local
+#                      files that are newer than the HGCC copy are kept).
+NCD_DIAG_EMB := diagnostic/3_embedding
+ncd-diagnostic-pull:
+	@mkdir -p "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_DIAG_EMB)"
+	rsync $(RSYNC_PULL) \
+	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_DIAG_EMB)"/ \
+	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_DIAG_EMB)"/
+
+ncd-diagnostic-pull-dry:
+	rsync $(RSYNC_PULL) --dry-run \
+	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_DIAG_EMB)"/ \
+	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_DIAG_EMB)"/
 
 # Pull granule_adata.h5ad from HGCC -> local data
 pull_granule_data:

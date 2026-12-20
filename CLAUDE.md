@@ -113,9 +113,49 @@ data processing, outcome definition and the completed exploratory stage; model i
     (substates) is split (user): 2a embedding and clustering on three feature sets (pooled program z, program z
     with equal weight per gene, single-gene z; a grid of components, neighbours and resolutions; `2a_embedding.py` + `.sh`, HGCC array of 9 tasks, `make
     ncd-module-push` before and `make ncd-module-pull` after; commands in `code/1_exploration/README.md`) is
-    implemented and waits for the user's run; 2b (review and annotation, local) is implemented after 2a is back. Code in
+    run on HGCC and checked 2026-12-05. 2b (local): the selection of the clustering (`2b_selection.py`, 2 min) is run
+    (its 13.4: the substates are 4 to 5 bands of the cell-wide lean; program profiles beyond the lean do not repeat
+    between transcript halves), its proposal confirmed by the user; the annotation (`2b_annotation.py`, 2.5 min) is audited and its final run done
+    2026-12-05 (its 13.5: the substates of the program sets are levels of the lean, no program confirmed; the single-gene
+    set adds small substates set apart by one gene each, kept as their own substates). Step 3 (`3_stress.py`, 2 min; its 13.6) is run and audited 2026-12-05: the substates of the
+    three feature sets against the pre-defined stress scores and stress subtypes (the substates from cytoplasmic expression are
+    not used anywhere in this analysis, user); they differ little in stress, the links to crowding are explained by cell
+    geometry. Step 4 (`4_summary.py`, 25 s; its 13.7) is run 2026-12-05: one summary figure per sample and feature set, an
+    overview and two tables, read from steps 2b and 3. The gene-baseline task is concluded (conclusions in its section 14);
+    the cell-baseline task and the comparison wait for the user's go-ahead. Lean-driven substates are the expected result and are labelled as such (user). Code in
     `code/1_exploration/2_ncd/module/gene_baseline|cell_baseline|shared/`, output in
     `output/1_exploration/ncd/module/gene_baseline|cell_baseline/`.
+  - `plans/ncd_diagnosis.md` — recap of what is wrong with the NCD analyses so far (created 2026-12-16,
+    split from the brainstorm document the same day). Advisor (2026-12-16): neither a new framework nor the
+    cell-baseline task for now; both stay on hold. He first asks why the patterns of the raw-ratio analysis
+    are not recovered after pooling genes and after the gene baseline. Its section 1 is the proposed
+    diagnosis: a raw-ratio program cluster is expression of the program split by the cell-wide lean; every
+    later score removes expression (table per analysis in 1.4) and the program-specific part that remains
+    is small. Its section 2 is the advisor's real-data diagnostic check, run and audited 2026-12-16: tissue
+    maps in OC and CC for the Interferon and Differentiation / stress categories of the raw-ratio
+    annotation, per gene (three per sample and category) and per gene set (eight genes), under five
+    measures (cytoplasmic expression, raw-ratio L, and the residual score without baseline, with the gene
+    baseline, with gene and cell baseline). Scripts in `code/1_exploration/2_ncd/diagnostic/`, local:
+    `0_genes.py` (1 min, gene lists), `1_maps.py` (2 min, 92 maps and 4 overviews), `2_checks.py` (1.5 min,
+    independent recomputation and the tables behind the discussion; added in the audit with the user's
+    approval); output in `output/1_exploration/ncd/diagnostic/`. Conclusion (its 2.6, 2.7): the per-gene
+    pattern stays under every measure because it is the pattern of which cells express the gene; the
+    direction adds a weak spatial structure that is mostly the cell-wide lean and goes with the cell
+    baseline; the gene-set pattern loses its contrast with the first residual score, through the scaling
+    to variance 1, not through the gene baseline; the diagnosis of section 1 is not revised. Its section 3
+    is the last diagnostic step (user, 2026-12-20; after it the issue is closed and new frameworks follow):
+    embedding and subtyping of the tumor cells on the raw ratio grouped by the 46 primary programs (counts
+    summed per program, then L; single cells, five samples pooled, both corrections, no comparison with
+    earlier labels). `set_utils.py`, `3_embedding.py` + `.sh` (HGCC array of 8 tasks; `make
+    ncd-module-push` before, `make ncd-diagnostic-pull` after; commands in its 3.3) are written and
+    checked locally; the HGCC run and the local annotation (`4_annotation.py`, not written) are pending.
+    Nothing further is produced in it without the user's word.
+  - `plans/subcellular_framework_brainstorm.md` — brainstorm of frameworks other than the NCD ratio
+    (created 2026-12-06; ideas only, nothing implemented, not pursued for now; the reason for them is the
+    diagnosis in `ncd_diagnosis.md`). Kept: F1 cytoplasmic activity given the nucleus (cytoplasmic program
+    score minus what the nuclear state predicts), F2 state discordance (entering / sustained /
+    resolving), F3 mechanistic gene classes. Dropped: RNA organisation; deferred: stress gradients. Agreed
+    order if taken up: F1 and F2 first feasibility check, F3 a short reliability check.
   - `plans/ncd_module_exploration_archive.md` — ARCHIVE (2026-12-04) of the first version of that analysis
     (created 2026-11-29): gene-level residual, data-driven modules (NMF), adjustment ladder, units of 20
     neighbours. Its step 0 (`module/old/0_baseline.py`) and step 1a (`module/old/1a_structure.py` + `.sh`, HGCC array of
@@ -147,6 +187,7 @@ make pull_granule_data   # pull processed_data/granule_adata.h5ad files from HGC
 make ncd-push            # NCD pseudo-ratio step 4: gene lists -> HGCC;  make ncd-pull: results of 4_embedding -> local
 make ncd-raw-push        # NCD raw-ratio step 4R: gene lists -> HGCC;  make ncd-raw-pull: results of 4_embedding -> local
 make ncd-module-push     # NCD module analysis: program list -> HGCC;  make ncd-module-pull: parts/ of the HGCC jobs -> local
+make ncd-diagnostic-pull # NCD diagnostic check, last step: results of diagnostic/3_embedding -> local (program list: ncd-module-push)
 ```
 
 Add `-dry` to rsync targets to preview. Run `make` from the repo root.

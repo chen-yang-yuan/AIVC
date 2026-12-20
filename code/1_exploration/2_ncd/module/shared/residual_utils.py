@@ -15,13 +15,15 @@ Baseline of a gene: b_g = log(sum c / sum n) over the tumor cells of the sample,
   gene-level z of a pair: e / sqrt(v) (0 without transcripts). A program can also be scored with equal weight
       per gene: sum of the gene-level z over its genes with a transcript in the cell / sqrt(their number)
 
-The module holds what the steps implemented so far need (steps 0, 1 and 2a); a function is added with the step
-that first uses it.
+The module holds what the steps implemented so far need (steps 0, 1, 2a, 2b and 3); a function is
+added with the step that first uses it.
 """
 import os
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib.colors
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -46,6 +48,9 @@ CAP = 10.0                    # plain ratio: value of a cytoplasm-only cell and 
 CLASSES = ["empty", "nucleus only", "cytoplasm only", "two-sided"]     # class codes 0 to 3 of a cell for a feature
 FEATURE_SETS = ["pooled", "equal", "genes"]      # feature sets of the embedding (step 2a), see feature_matrix
 PROGRAMS_GMT = os.path.join(ROOT, "output", "1_exploration", "ncd", "pathway", "0_programs", "programs.gmt")
+STRESS_DIR = os.path.join(ROOT, "output", "1_exploration", "stress", "stress_axes")     # cached stress tables, read only
+NOT_STRESS = ["cell_area", "nucleus_ratio"]      # axes of the stress table that are cell geometry, not stress
+FLAGS = ["environmental", "expression"]          # kind of a stress source
 
 
 def short(sample):
@@ -96,6 +101,22 @@ def load_counts(sample, quick_cells=None, rng=None):
         pick = np.sort(rng.choice(len(cells), quick_cells, replace=False))
         cells, Xc, Xn = cells[pick], Xc[pick], Xn[pick]
     return Xc, Xn, cells, genes
+
+
+def cell_table(sample, cells):
+    """Position and shape of the cells given (ids, in their order), read from intermediate_data/adata.h5ad:
+    global_x, global_y (um), cell_area, nucleus_area (um2) and nucleus_share = nucleus_area / cell_area."""
+    import anndata
+    cols = ["global_x", "global_y", "cell_area", "nucleus_area"]
+    ad = anndata.read_h5ad(os.path.join(DATA, sample, "intermediate_data", "adata.h5ad"), backed="r")
+    obs = ad.obs[["cell_id"] + cols].copy()
+    ad.file.close()
+    obs["cell_id"] = obs["cell_id"].astype(str)
+    obs = obs.set_index("cell_id").reindex(cells)
+    assert not obs.isna().any().any(), "a cell of the analysis lacks coordinates or areas in the AnnData"
+    table = obs.astype(float).reset_index(drop=True)
+    table["nucleus_share"] = table["nucleus_area"] / table["cell_area"]
+    return table
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -219,3 +240,137 @@ def feature_matrix(kind, Xc, Xn, pi, M, abundant):
     D = sparse.csr_matrix((ok.astype(np.float64), T.indices, T.indptr), shape=T.shape)      # pairs that count
     m = np.asarray((D @ M).todense())
     return np.where(m > 0, np.asarray((Z @ M).todense()) / np.sqrt(np.where(m > 0, m, 1.0)), 0.0)
+
+
+def program_and_lean(Xc, Xn, pi, M):
+    """Pooled z of every program (cells x programs, dense) and the lean (z over all genes), from the counts given,
+    scored against the baseline shares pi."""
+    E, V = residuals(Xc, Xn, pi)
+    z = scores(np.asarray((E @ M).todense()), np.asarray((V @ M).todense()))[0]
+    lean = scores(np.asarray(E.sum(axis=1)).ravel(), np.asarray(V.sum(axis=1)).ravel())[0]
+    return z, lean
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Substates (step 2b)
+# ---------------------------------------------------------------------------------------------------------------
+def beyond_lean(P, lean):
+    """What is left of every column of P (cells x programs) after a straight-line fit on the lean over the cells
+    (least squares, with intercept). The columns of the result have mean 0."""
+    P = P - P.mean(axis=0)
+    x = lean - lean.mean()
+    return P - x[:, None] * ((P * x[:, None]).sum(axis=0) / (x ** 2).sum())
+
+
+def contingency(a, b):
+    """Counts of the cells by label a (rows) and label b (columns); labels are integers from 0."""
+    a, b = np.asarray(a, dtype=np.int64), np.asarray(b, dtype=np.int64)
+    ka, kb = a.max() + 1, b.max() + 1
+    return np.bincount(a * kb + b, minlength=ka * kb).reshape(ka, kb).astype(np.float64)
+
+
+def adjusted_rand(a, b):
+    """Adjusted Rand index of two labellings of the same cells (1 when both have one group)."""
+    c = contingency(a, b)
+    pairs = lambda x: (x * (x - 1) / 2).sum()
+    n = c.sum()
+    both, sa, sb = pairs(c), pairs(c.sum(axis=1)), pairs(c.sum(axis=0))
+    expected, largest = sa * sb / (n * (n - 1) / 2), (sa + sb) / 2
+    return 1.0 if largest == expected else (both - expected) / (largest - expected)
+
+
+def best_jaccard(a, b):
+    """For every group of a: the largest Jaccard overlap with a group of b (same cells)."""
+    c = contingency(a, b)
+    return (c / (c.sum(axis=1)[:, None] + c.sum(axis=0)[None, :] - c)).max(axis=1)
+
+
+def between_share(X, labels):
+    """Share of the variation of every column of X (cells x columns, or one vector) that lies between the groups
+    of labels: sum of squares of the group means around the overall mean / total sum of squares."""
+    X = np.asarray(X, dtype=np.float64)
+    X = (X[:, None] if X.ndim == 1 else X)
+    X = X - X.mean(axis=0)
+    labels = np.asarray(labels, dtype=np.int64)
+    G = sparse.csr_matrix((np.ones(len(labels)), (labels, np.arange(len(labels)))), shape=(labels.max() + 1, len(labels)))
+    sums = G @ X
+    return (sums ** 2 / np.asarray(G.sum(axis=1))).sum(axis=0) / (X ** 2).sum(axis=0)
+
+
+SUBSTATE_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list("substates", ["#2b4bb5", "#7fa6e8", "#8a8a8a", "#f08a5d", "#b2182b"])
+GENE_PALETTE = ["#1b9e77", "#7b3294", "#e6ab02", "#8c510a", "#e7298a", "#66a61e"]
+GENE_COLOUR = {}
+
+
+def substate_colours(table):
+    """One colour per substate (rows of the substate table of step 2b: type, lean_mean_sd, single_gene). Substates of
+    the lean: by their mean lean, from blue (-1.5 SD and below) over a mid grey (0; it stays visible on white and on
+    the light grey of the other cells in a tissue map) to red (1.5 SD and above), so a colour means the same lean in
+    every sample and set. A single-gene substate is not a level of the lean and gets the colour of its gene: genes
+    take the colours of GENE_PALETTE in the order they are met, so a gene has one colour in all samples of a run."""
+    single = (table["type"] == "single gene").values
+    ramp = iter(SUBSTATE_CMAP(float(np.clip(0.5 + x / 3, 0, 1))) for x in table["lean_mean_sd"].values[~single])
+    out = []
+    for i, one in enumerate(single):
+        if one:
+            gene = table["single_gene"].iloc[i]
+            GENE_COLOUR.setdefault(gene, GENE_PALETTE[len(GENE_COLOUR) % len(GENE_PALETTE)])
+            out.append(GENE_COLOUR[gene])
+        else:
+            out.append(next(ramp))
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Tumor stress (step 3): the cached tables of the stress analysis, read and not changed
+# ---------------------------------------------------------------------------------------------------------------
+def stress_definitions():
+    """Definitions of the stress sources, taken from code/1_exploration/1_cytoplasmic/stress_utils.py (constants
+    only; the module has no side effects): the 18 environmental axes (positions, labels and expression of the cells
+    around the tumor cell; the two cell-geometry axes NOT_STRESS left out), the 8 expression-based axes (the tumor
+    cell's own transcripts), and the composites as {name: {member axis: sign}} (6 environmental, 4 expression-based
+    with one member each)."""
+    folder = os.path.join(ROOT, "code", "1_exploration", "1_cytoplasmic")
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    import stress_utils as st
+    env = [a for a in st.AXES if st.axis_set(a) == "env" and a not in NOT_STRESS]
+    expr = list(st.EXPR_SIG) + list(st.EXPR_OTHER)
+    return env, expr, dict(st.COMPOSITES_ENV), dict(st.COMPOSITES_EXPR)
+
+
+_STRESS_CACHE = {}
+
+
+def load_stress(sample, cells):
+    """Stress of the cells given (ids of one sample, in their order). Returns
+      sources   DataFrame cells x 36: the 10 composites, then the 26 axes, each standardised within the sample (over
+                the cells given; a missing value stays missing). An environmental composite is the mean of its
+                sign-aligned members, each standardised within the sample first (a missing member is left out); an
+                expression-based composite is its one axis.
+      flag      {source: "environmental" | "expression"}
+      extra     DataFrame: block (200 um tissue tile of the stress analysis), stress_env, stress_expr (the two
+                pre-defined stress subtypes of the cell: its leading composite, or Unstressed)
+    Every cell must have a row in the cached tables."""
+    env, expr, comp_env, comp_expr = stress_definitions()
+    if "scores" not in _STRESS_CACHE:
+        t = pd.read_csv(os.path.join(STRESS_DIR, "stress_scores.csv"), usecols=["key", "sample", "block"] + env + expr)
+        _STRESS_CACHE["scores"] = t[t["sample"].isin(SAMPLES)].set_index("key")
+        t = pd.read_csv(os.path.join(STRESS_DIR, "stress_subtypes.csv"), usecols=["key", "sample", "stress_env", "stress_expr"])
+        _STRESS_CACHE["subtypes"] = t[t["sample"].isin(SAMPLES)].set_index("key")
+    key = np.char.add(sample + "|", np.asarray(cells, dtype=str))
+    tab, sub = _STRESS_CACHE["scores"].reindex(key), _STRESS_CACHE["subtypes"].reindex(key)
+    assert tab["block"].notna().all() and sub["stress_env"].notna().all(), "a cell of the analysis has no row in the stress tables"
+    A = tab[env + expr].astype(float)
+    A = (A - A.mean()) / A.std(ddof=0)                       # pandas leaves missing values out
+    out = {}
+    for name, members in comp_env.items():
+        out[name] = np.nanmean(np.column_stack([sign * A[a].values for a, sign in members.items()]), axis=1)
+    for name, members in comp_expr.items():
+        (a, sign), = members.items()
+        out[name] = sign * A[a].values
+    S = pd.concat([pd.DataFrame(out), A.reset_index(drop=True)], axis=1)
+    S = (S - S.mean()) / S.std(ddof=0)
+    flag = {c: ("environmental" if c in env or c in comp_env else "expression") for c in S.columns}
+    extra = pd.DataFrame({"block": tab["block"].values, "stress_env": sub["stress_env"].values, "stress_expr": sub["stress_expr"].values})
+    return S, flag, extra
