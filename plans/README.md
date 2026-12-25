@@ -68,9 +68,9 @@ Not updated on purpose: dated Log entries, stored outputs of the notebooks, text
 
 ## The same move on HGCC
 
-`output/` on HGCC is not in git. It has to be moved the same way before the next `make out-pull` or `make
-*-pull`, or the old folders are downloaded again. On HGCC, after `git pull` (check `ls 1_exploration` first: any
-folder not named below would land in `expression/`):
+`output/` on HGCC is not in git and mirrors the local layout. It was moved by the user on 2026-12-25 with the
+commands below, after `git pull` (kept as the record; a folder moved locally in future has to be moved on HGCC
+the same way, or `make out-pull` downloads the old folder again):
 
 ```bash
 cd ~/hulab/projects/AIVC/output

@@ -16,7 +16,7 @@ Principle of this document (user, 2026-12-04): every step is specified in full (
 outputs, how a result is read). The analysis itself is kept lean: no sophisticated checks or side analyses
 beyond what a result needs to be trusted.
 
-Companion document: `ncd_module_cell_baseline.md`, the same analysis with a baseline per cell added. The two
+Companion document: `old/ncd_module_cell_baseline.md`, the same analysis with a baseline per cell added. The two
 tasks are parallel and self-contained. This one comes first. A comparison of the two is added when both are
 complete (section 11).
 
@@ -484,7 +484,7 @@ the helper version they used); first version in `module/old/`.
 
 ## 11. Open points
 
-- The cell-baseline task (`ncd_module_cell_baseline.md`): not started; after the user's go-ahead.
+- The cell-baseline task (`old/ncd_module_cell_baseline.md`): not started; after the user's go-ahead.
 - Comparison with the cell-baseline task: a step of its own once both are complete.
 - A pooled analysis across samples is not planned.
 

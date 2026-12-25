@@ -96,7 +96,7 @@ check (folder `6_stress_quick/`, delete afterwards).
 
 **Folder change of 2026-12-25.** The project folder was reorganised around NCD: `code/1_exploration/` became
 `code/3_ncd/` with one subfolder per analysis, `output/1_exploration/` became `output/3_ncd/` (path map in
-`plans/README.md`). The outputs on HGCC have to be moved the same way before the next `make out-pull`.
+`plans/README.md`). The outputs on HGCC were moved the same way by the user on 2026-12-25.
 
 **Folder change of 2026-11-22.** The outputs moved from `output/1_exploration/ncd_ratio/` to
 `shared/` and `pseudo_ratio/` of the NCD output folder (then `output/1_exploration/ncd/`, now `output/3_ncd/`), locally and on HGCC (moved there by the user the same

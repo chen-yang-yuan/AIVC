@@ -280,7 +280,7 @@ share pi.
 | 2 | Raw-ratio NCD | L of the raw-ratio analysis: log2(c / n) limited to -3.32 and +3.32; cytoplasm only +3.32; nucleus only -3.32 | plain mean of L over the genes of the set; a gene without transcripts counts as 0 |
 | 3 | Residual, no gene baseline | e / sqrt(v) with pi_0, the cytoplasmic share of all transcripts of the tumor cells of the sample (OC 0.4577, CC 0.5452) | weighted by transcripts: sum of e / sqrt(sum of v) (`pooled` score of the module analysis); equal weight: sum of the gene scores over the genes with a transcript / sqrt(their number) (`equal` score) |
 | 4 | Residual, gene baseline | the same with pi_g, the cytoplasmic share of the gene in the sample (the score of the gene-baseline task) | as for 3 |
-| 5 | Residual, gene and cell baseline | the same with pi_ig = expit(b_g + a_i), b_g = logit(pi_g); a_i = the shift of the cell that makes its residuals sum to zero over the 4972 protein-coding genes (`ncd_module_cell_baseline.md`, section 4) | as for 3 |
+| 5 | Residual, gene and cell baseline | the same with pi_ig = expit(b_g + a_i), b_g = logit(pi_g); a_i = the shift of the cell that makes its residuals sum to zero over the 4972 protein-coding genes (`old/ncd_module_cell_baseline.md`, section 4) | as for 3 |
 
 - Every measure is 0 in a cell without transcripts of the item. This holds for the residual scores too:
   with t = 0 the observed and the expected count are both 0 and so is the variance, and the score is set
