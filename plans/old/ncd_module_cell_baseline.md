@@ -87,9 +87,9 @@ the substates), the stress links under both, and which signals survive the remov
 
 ## 8. Shared with the gene-baseline task
 
-Cells, genes, program list, stress table, the helper module in `code/1_exploration/2_ncd/module/shared/`, and
-the figure styles. Code of this task: `code/1_exploration/2_ncd/module/cell_baseline/`; output:
-`output/1_exploration/ncd/module/cell_baseline/`.
+Cells, genes, program list, stress table, the helper module in `code/3_ncd/module/shared/`, and
+the figure styles. Code of this task: `code/3_ncd/module/cell_baseline/`; output:
+`output/3_ncd/module/cell_baseline/`.
 
 ## 9. Decisions
 
@@ -123,3 +123,4 @@ None yet.
   that document could be one more feature set.
 - 2026-12-16: the advisor does not want this task for now. He first asks why the patterns of the raw-ratio
   analysis are not recovered later (diagnosis and diagnostic check now in `ncd_diagnosis.md`). The task stays on hold.
+- 2026-12-25: project folder reorganised around NCD (user). `code/1_exploration/` is now `code/3_ncd/` and `output/1_exploration/` is now `output/3_ncd/`, one subfolder per analysis; the paths in this document are updated, the earlier Log entries keep the paths of their time. Old-to-new path map: `plans/README.md`.

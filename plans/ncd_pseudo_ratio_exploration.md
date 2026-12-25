@@ -21,7 +21,7 @@ to tumor stress under both corrections; procedure §5.7, results §10.12) is run
 The correction is kept open by the user (2026-11-21), and both sets of results are kept. Every step and result
 of this document is on the pseudo-count score. The exact procedure of the gene selection is in §3
 and §4, the decisions and their reasons in §8, the results in §10. This document replaced
-`plans/ncd_exploration_stale_residual_model.md` as the plan of the NCD analysis on 2026-11-18. It follows the maintenance
+`plans/old/ncd_exploration_stale_residual_model.md` as the plan of the NCD analysis on 2026-11-18. It follows the maintenance
 rule of `CLAUDE.md`: sections describe the latest state, the Log is append-only.
 
 ## 1. Purpose and why the analysis restarts
@@ -170,7 +170,7 @@ Procedure (`0_counts.py` computes the table, `1_filter.py` applies the rule), on
 | `MIN_SAMPLES` | 3 | Samples in which a gene must qualify, here and in every later rule |
 | `MIN_CELLS_GE2` | 200 | Cells with two or more transcripts of the gene that a sample needs for the variation statistic of §4.2 |
 
-Result: 2967 genes (`output/1_exploration/ncd/shared/1_filter/filtered_genes.npy`, panel order).
+Result: 2967 genes (`output/3_ncd/shared/1_filter/filtered_genes.npy`, panel order).
 
 Two terms used below:
 
@@ -330,7 +330,7 @@ sample. It was run for three gene lists and two versions of the correction; the 
 evidence for one list and one correction. The list is chosen (user, 2026-11-19): V-abs 500. For the correction
 the review favoured `depth` (§10.9); the user reopened this on 2026-11-20, and both corrections go through step 5
 (§5.6) before the decision. The form follows the sample-corrected pooled analysis of cytoplasmic expression
-(`plans/subtype_exploration.md`, `1_cytoplasmic/4_pooled_embedding.py --correction sample`), so the two can be
+(`plans/subtype_exploration.md`, `expression/4_pooled_embedding.py --correction sample`), so the two can be
 read side by side.
 
 ### 5.1 Procedure
@@ -393,13 +393,13 @@ cell covariates (depth, nuclear share) are always those of the observed cell.
 
 Heavy part on HGCC: SLURM array `4_embedding.sh`, 24 tasks, 16 CPUs and 64 GB each. Run on 2026-11-19: 20 to
 43 min per task, Louvain in every task, 4.8 GB of results. The exact commands are in the header of
-`4_embedding.sh` and in `code/1_exploration/README.md`:
+`4_embedding.sh` and in `code/3_ncd/README.md`:
 
 1. Local: `make push`. HGCC: `git pull` in `~/hulab/projects/AIVC`.
 2. Local: `make ncd-push` (sends the gene lists of steps 1 and 3).
-3. HGCC, in `code/1_exploration/2_ncd/pseudo_ratio/`: `sbatch 4_embedding.sh`. `python3 4_embedding.py --status`
+3. HGCC, in `code/3_ncd/pseudo_ratio/`: `sbatch 4_embedding.sh`. `python3 4_embedding.py --status`
    lists the complete tasks; `sbatch --array=<ids> 4_embedding.sh` reruns failed ones.
-4. Local: `make ncd-pull` (pulls `output/1_exploration/ncd/pseudo_ratio/4_embedding/`).
+4. Local: `make ncd-pull` (pulls `output/3_ncd/pseudo_ratio/4_embedding/`).
 
 Output per task, `4_embedding/<list>/<correction>/<run>/`:
 
@@ -569,9 +569,9 @@ statistics). The expectation is that of §5.5 and of the user (2026-11-14): what
 substates are linked to tumor stress, primarily environmental stress.
 
 Script `6_stress.py` with `stress_link_utils.py`, local, 17 min. The statistics and the figure helpers are
-imported from `1_cytoplasmic/stress_utils.py` and `stress_figures.py`, which are not changed.
+imported from `expression/stress_utils.py` and `stress_figures.py`, which are not changed.
 
-**Input.** The per-cell stress table of the stress analysis (`output/1_exploration/stress/stress_axes/`:
+**Input.** The per-cell stress table of the stress analysis (`output/3_ncd/expression/stress/stress_axes/`:
 28 axes, their pooled z values and groups, the two stress labellings, the 200 um blocks), read and not
 recomputed; the labels of step 5; the PCs and the neighbour graph of step 4; the PCs, graphs and labels of the
 pooled cytoplasmic and nuclear expression analyses. Cells: the 596,389 cells of the NCD analysis, all found in
@@ -649,12 +649,12 @@ Rules:
 - Every figure is saved at 300 dpi (`ncd_ratio_utils.FIG_DPI`), also the diagnostic ones (user, 2026-11-19).
 - The steps of this table are all on the pseudo-count score. Steps 0 and 1 are also the first two steps of the
   raw-ratio analysis, which reuses their outputs.
-- Folders (since 2026-11-22, parallel for the two scores). Code in `code/1_exploration/2_ncd/`: `shared/` holds
+- Folders (since 2026-11-22, parallel for the two scores). Code in `code/3_ncd/`: `shared/` holds
   what does not depend on the score (`0_counts.py`, `1_filter.py`, `check_upstream.py`, `gene_biotype.py`) and
   the helper modules of both analyses (`ncd_ratio_utils.py`, `review_utils.py`, `annotation_utils.py`,
   `stress_link_utils.py`); `pseudo_ratio/` holds steps 2 to 6 of this document (`2_selection.py` to
   `6_stress.py`); `raw_ratio/` holds the same steps of the raw-ratio analysis. `subtype_utils.py` in
-  `code/1_exploration/` is shared with the cytoplasmic analysis. Outputs in `output/1_exploration/ncd/`, with the
+  `code/3_ncd/` is shared with the cytoplasmic analysis. Outputs in `output/3_ncd/`, with the
   same three subfolders and one numbered folder per step (`shared/0_counts/`, `shared/1_filter/`,
   `shared/upstream_check/`, `pseudo_ratio/2_selection/` to `pseudo_ratio/6_stress/`; map in the `README.md`
   there). `ncd_ratio_utils.step_dir` resolves the folder of a step. A script is run from its own folder.
@@ -723,9 +723,9 @@ Open:
 
 | Item | Location |
 |---|---|
-| Plan document of the residual model (stale) | `plans/ncd_exploration_stale_residual_model.md` |
-| Scripts `7` to `13` and `ncd_utils.py` | `code/1_exploration/old/ncd_residual/` (do not run from there) |
-| Outputs and run logs | `output/1_exploration/old/ncd_residual/` |
+| Plan document of the residual model (stale) | `plans/old/ncd_exploration_stale_residual_model.md` |
+| Scripts `7` to `13` and `ncd_utils.py` | `code/3_ncd/old/ncd_residual/` (do not run from there) |
+| Outputs and run logs | `output/3_ncd/old/ncd_residual/` |
 
 ## 10. Results
 
@@ -737,11 +737,11 @@ two reruns changed is in §10.8.
 
 What was run:
 
-- Script `code/1_exploration/2_ncd/shared/0_counts.py` with `ncd_ratio_utils.py`, local, about 40 s. Log:
-  `code/1_exploration/2_ncd/shared/logs/0_counts.log`.
+- Script `code/3_ncd/shared/0_counts.py` with `ncd_ratio_utils.py`, local, about 40 s. Log:
+  `code/3_ncd/shared/logs/0_counts.log`.
 - Input: the cytoplasmic and nuclear count matrices of the five samples, the 4972 protein-coding genes. Cells: BC 97,480,
   OC 155,852, CC 212,479, LC 43,054, Prostate 87,524.
-- Output: `output/1_exploration/ncd/shared/0_counts/`. Start with `summary.txt` and `counts_overview.png`.
+- Output: `output/3_ncd/shared/0_counts/`. Start with `summary.txt` and `counts_overview.png`.
 
 | File | Content |
 |---|---|
@@ -874,8 +874,8 @@ Consequences for step 2:
 
 ### 10.5 Step 1: gene filter (run 2026-11-18)
 
-Script `code/1_exploration/2_ncd/shared/1_filter.py` (a few seconds; reads the per-gene table of step 0). Output
-`output/1_exploration/ncd/shared/1_filter/`: `filtered_genes.npy` (the list, input of step 2; read by
+Script `code/3_ncd/shared/1_filter.py` (a few seconds; reads the per-gene table of step 0). Output
+`output/3_ncd/shared/1_filter/`: `filtered_genes.npy` (the list, input of step 2; read by
 `ncd_ratio_utils.load_filtered_genes`), `gene_filter.csv` (all 4972 genes with ranks and counts per sample),
 `dropped_sample_specific.csv`, `kept_per_sample.csv`, `top_n_overlap.csv`, `groups_kept.csv`, `summary.txt`,
 `filter_overview.png`.
@@ -937,8 +937,8 @@ What is dropped:
 
 ### 10.6 Step 2: selection statistics and candidate lists (run 2026-11-18)
 
-Script `code/1_exploration/2_ncd/pseudo_ratio/2_selection.py` (local, 4 min; 20 null draws per sample). Output
-`output/1_exploration/ncd/pseudo_ratio/2_selection/`: `gene_stats.csv` (per sample and gene), `gene_summary.csv` (per
+Script `code/3_ncd/pseudo_ratio/2_selection.py` (local, 4 min; 20 null draws per sample). Output
+`output/3_ncd/pseudo_ratio/2_selection/`: `gene_stats.csv` (per sample and gene), `gene_summary.csv` (per
 gene: medians, rank under the three rules, direction), `list_v_null.csv`, `list_v_abs.csv`, `list_m.csv` (first
 1000 genes of each ranking), `list_overlap.csv`, `groups_in_lists.csv`, `summary.txt`,
 `selection_overview.png`. Check: mean and variance of r per gene reproduce the table of step 0.
@@ -1023,11 +1023,11 @@ Reviewed 2026-11-18: M as a reference only; list size 500 with 1000 as the neste
 
 ### 10.7 Step 3: audit of V-null against V-abs (run 2026-11-18)
 
-Script `code/1_exploration/2_ncd/pseudo_ratio/3_audit.py` (local, 4.5 min; procedure in §4.5). The audit is read at
+Script `code/3_ncd/pseudo_ratio/3_audit.py` (local, 4.5 min; procedure in §4.5). The audit is read at
 the size of the primary list, 500; the numbers at 1000 are in `summary.txt` and `set_profile.csv`.
 Settings: random seed 0; cell split with 100 cells with two or more transcripts required per half; reliability
 on pairs with two or more transcripts, at least 200 per gene and sample, 5 null draws; 10 detection-rate bins.
-Output `output/1_exploration/ncd/pseudo_ratio/3_audit/`:
+Output `output/3_ncd/pseudo_ratio/3_audit/`:
 
 | File | Content |
 |---|---|
@@ -1148,8 +1148,8 @@ reliability does not fall with the rank.
 ### 10.8 Audit of the compartment count matrices (run 2026-11-18)
 
 All steps read the compartment matrices, not the raw data. Script
-`code/1_exploration/2_ncd/shared/check_upstream.py` (local, 4 min; not a step of the analysis, it changes no
-result). Output `output/1_exploration/ncd/shared/upstream_check/`: `summary.txt`, `upstream_overview.png`,
+`code/3_ncd/shared/check_upstream.py` (local, 4 min; not a step of the analysis, it changes no
+result). Output `output/3_ncd/shared/upstream_check/`: `summary.txt`, `upstream_overview.png`,
 `rebuild_check.csv`, `qv_by_compartment.csv`, `qv_by_gene.csv`, `variant_summary.csv`, `variant_by_sample.csv`,
 `variant_genes.csv`, `geometry.csv`, `geometry_by_gene.csv`.
 
@@ -1241,7 +1241,7 @@ primary list size set to 500, and steps 0 to 3 rerun again.
 ### 10.9 Step 4: pooled embedding and clustering, review and decision (run 2026-11-19)
 
 The 24 tasks ran on HGCC (20 to 43 min each, Louvain in all tasks) and were pulled to
-`output/1_exploration/ncd/pseudo_ratio/4_embedding/` (4.8 GB). `4_review.py` (local, 2 min) wrote
+`output/3_ncd/pseudo_ratio/4_embedding/` (4.8 GB). `4_review.py` (local, 2 min) wrote
 `4_embedding/review/` (files in §5.3). Procedure in §5.1 to §5.3, criteria and rules in §5.4.
 
 **Decision (user, 2026-11-19): `depth` correction, primary list V-abs 500.** Reasons at the end of this
@@ -1498,7 +1498,7 @@ ratio, and it still mixes localisation with detection. Options, per target gene 
 Claude's present preference is the first, with the substates of step 5 used to interpret and evaluate; this
 is a preference, not a decision. A binomial likelihood for the output is not the residual model the advisor
 rejected: nothing per cell (shift or scale) is removed from the target. The choice belongs to the user and
-the advisor and to the model design (`plans/AIVC Model Design Tracker.md`).
+the advisor and to the model design (`plans/aivc_model/AIVC Model Design Tracker.md`).
 
 **5. If this is revisited, what would test it** (possibilities, none planned):
 
@@ -1522,7 +1522,7 @@ correction is **not decided**; this section gives the evidence.
 
 Resolution 0.8 for both corrections (suggested by the sweep rule), automatic labels: 8 clusters under `zscore`
 and 9 under `depth`. The output files of an initial run are replaced by the refined run; the printed tables
-are kept in `code/1_exploration/2_ncd/pseudo_ratio/logs/`: `5_annotation_initial.log` (resolution 0.8, the first
+are kept in `code/3_ncd/pseudo_ratio/logs/`: `5_annotation_initial.log` (resolution 0.8, the first
 annotation rule, which is replaced, see the Log) and `5_annotation_enrichment_initial.log` (resolution 1.2,
 automatic labels of the present rule of §5.6 for the clusters not yet reviewed).
 
@@ -2046,3 +2046,4 @@ not test; the gain over nuclear expression is not separated from abundance; one 
   (`plans/ncd_raw_ratio_exploration.md`, §11.3). The open point of §8 says so. For it, three figure layouts of
   `shared/review_utils.py` were changed (legend position, title, spacing); no number of this analysis changed and
   its outputs were not rewritten.
+- 2026-12-25: project folder reorganised around NCD (user). `code/1_exploration/` is now `code/3_ncd/` and `output/1_exploration/` is now `output/3_ncd/`, one subfolder per analysis; the paths in this document are updated, the earlier Log entries keep the paths of their time. Old-to-new path map: `plans/README.md`.

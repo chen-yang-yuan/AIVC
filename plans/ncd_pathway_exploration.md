@@ -207,7 +207,7 @@ non-empty cells and needs no cap, or the ratio itself on a log axis, labelled as
 
 ## 5. Stress sources
 
-From the cached table `output/1_exploration/stress/stress_axes/stress_scores.csv`, read through
+From the cached table `output/3_ncd/expression/stress/stress_axes/stress_scores.csv`, read through
 `pathway_utils.read_stress_table` and `load_stress`. The table is not changed and no axis is redefined (user,
 2026-11-27). Definitions in `stress_substate_exploration.md`; the axis lists are `pathway_utils.STRESS_ENV` and
 `STRESS_EXPR`.
@@ -378,9 +378,9 @@ Step 3, pairs shared by the three samples (rule fixed by the user, 2026-11-28):
 
 ## 7. Steps, code and output
 
-- Code: `code/1_exploration/2_ncd/pathway/`, a sibling of `shared/`, `pseudo_ratio/` and `raw_ratio/` (path
-  depth `../../../../`).
-- Output: `output/1_exploration/ncd/pathway/<step>/`, with subfolders `BC/`, `OC/`, `CC/` for the per-sample
+- Code: `code/3_ncd/pathway/`, a sibling of `shared/`, `pseudo_ratio/` and `raw_ratio/` (path
+  depth `../../../`).
+- Output: `output/3_ncd/pathway/<step>/`, with subfolders `BC/`, `OC/`, `CC/` for the per-sample
   results.
 - The helper modules in `shared/` are imported and not changed, so the two finished analyses stay untouched.
   `ncd_ratio_utils.step_dir` does not know this folder; a new `pathway_utils.py` holds the output paths.
@@ -399,7 +399,7 @@ user; the next step is implemented only after the explicit go-ahead of the user 
 
 All steps run locally. No HGCC, no Makefile target. Conventions as in the earlier analyses: run from the
 script's folder, `--quick` mode, `summary.txt` per step. The files of every output folder are listed in
-`output/1_exploration/ncd/pathway/README.md`, the commands in `code/1_exploration/README.md`.
+`output/3_ncd/pathway/README.md`, the commands in `code/3_ncd/README.md`.
 
 `pathway_utils.py` holds what the steps share: constants (samples, MSigDB release, categories, tile size,
 activity cutoff and threshold, neighbourhood sizes, the stress axes with their flag), the programs of step 0 (`load_programs(tier)`, `load_program_table`, `figure_order`), pooled
@@ -414,7 +414,7 @@ Reused from the earlier analyses, unchanged:
 
 - `shared/ncd_ratio_utils.py`: `load_counts`, `coding_genes`, `raw_ratio`, `raw_log_ratio`, `short`, `FIG_DPI`,
   `SEED`, `CAP`.
-- `1_cytoplasmic/stress_utils.py`: `HSP11`, `HYPOXIA_TF8` (step 0); the axis catalogue `AXES`, `axis_set`,
+- `expression/stress_utils.py`: `HSP11`, `HYPOXIA_TF8` (step 0); the axis catalogue `AXES`, `axis_set`,
   `EXPR_SIG`, `EXPR_OTHER` (`pathway_utils`, from step 1c on). For step 2: the composite definitions
   `COMPOSITES_ENV` and `COMPOSITES_EXPR`.
 
@@ -496,7 +496,7 @@ and the secondary programs in a separate, marked block.
 | No clustering | correlation per program and stress source | advisor | substates (earlier analyses) |
 | Figures | with every step, at least 300 dpi, more than the heat map | user | |
 | Way of work | one step at a time, explicit go-ahead of the user after each reviewed step | user | |
-| Folders | `code/1_exploration/2_ncd/pathway/`, `output/1_exploration/ncd/pathway/` | next to the two other NCD analyses; shared helpers reused unchanged | a new top-level folder in `code/1_exploration/` |
+| Folders | `code/3_ncd/pathway/`, `output/3_ncd/pathway/` | next to the two other NCD analyses; shared helpers reused unchanged | a new top-level folder in `code/3_ncd/` |
 
 ## 11. Open points
 
@@ -553,7 +553,7 @@ What is known after steps 0, 1, 1b, 1c, 2 and 3:
 ### 12.1 Step 0: gene programs (2026-11-27)
 
 What was run: `0_programs.py`, MSigDB 2026.2.Hs, 4972 protein-coding panel genes. Output in
-`output/1_exploration/ncd/pathway/0_programs/`. Figures: `program_table.png`, `program_sizes.png`,
+`output/3_ncd/pathway/0_programs/`. Figures: `program_table.png`, `program_sizes.png`,
 `program_overlap.png`, `gene_membership.png`.
 
 - 50 programs: 46 primary and 4 secondary. List, categories and sizes in section 3.
@@ -583,7 +583,7 @@ primary. No gene of `HSP11` other than the 3 is on the panel under an older or n
 ### 12.2 Step 1: coverage and metric checks (2026-11-27)
 
 What was run: `1_coverage.py` on all cells (BC 97,480, OC 155,852, CC 212,479), 5 draws of each null, seed 0,
-12 min. No stress score is read. Output in `output/1_exploration/ncd/pathway/1_coverage/`. C and N are the
+12 min. No stress score is read. Output in `output/3_ncd/pathway/1_coverage/`. C and N are the
 pooled cytoplasmic and nuclear counts of a program in a cell, T = C + N. Unless stated, numbers are the median
 over the 46 primary programs, in the order BC / OC / CC.
 
@@ -655,7 +655,7 @@ Limits: the split into halves and the nulls are random (seed 0; the nulls are me
 What was run: `1b_relative.py` on the pooled counts of step 1 (all cells), 3 draws of the null, 20 random splits
 for the tiles, 5 random splits for the neighbourhoods, neighbourhoods of 10, 20 and 50 cells (20 where one size is
 shown), one random stream per sample and purpose, 29 min. No stress score is read. Output in
-`output/1_exploration/ncd/pathway/1b_relative/`. Null of this step: C of a program is redrawn with the
+`output/3_ncd/pathway/1b_relative/`. Null of this step: C of a program is redrawn with the
 cytoplasmic share of the rest of its cell, so the program has exactly the ratio of the rest. Numbers are medians
 over the 46 primary programs in the order BC / OC / CC unless stated.
 
@@ -806,7 +806,7 @@ neighbouring cells are independent.
 
 What was run: `1c_stress_check.py` on the cached stress table and the pooled counts of step 1 (all cells), 33 s.
 The 26 single axes are looked at on their own; no NCD score is correlated with a stress score, and the cached
-table is not changed. Output in `output/1_exploration/ncd/pathway/1c_stress/`. Neighbourhood: the cell and its 20
+table is not changed. Output in `output/3_ncd/pathway/1c_stress/`. Neighbourhood: the cell and its 20
 nearest tumor cells (radius 38 / 27 / 26 um). Values in the order BC / OC / CC.
 
 A. Every axis (`axes.csv`, `stress_axes.png`). Agreement = Spearman of the score of a cell with the mean score of
@@ -890,7 +890,7 @@ share most of their cells, so their smoothness is by construction and is not rep
 
 What was run: `2_correlation.py` on all cells, 18 min; 500 resamples of the 200 um blocks for the intervals of
 the main set and of the all-cells set; one draw of the null. Output in
-`output/1_exploration/ncd/pathway/2_correlation/`. Every number is in `rho.csv` (17 sets per sample, 51 rows x 36
+`output/3_ncd/pathway/2_correlation/`. Every number is in `rho.csv` (17 sets per sample, 51 rows x 36
 sources; fewer rows for `nonzero` and the nulls; 88,983 rows). Values in the order BC / OC / CC.
 
 Sets (definitions in section 6): main; the parallel set all cells; checks top 10 %, top 50 %, activity threshold,
@@ -1029,7 +1029,7 @@ rest on the agreement of the samples (step 3).
 ### 12.6 Step 3: pairs shared by the three samples (2026-11-28)
 
 What was run: `3_cross_sample.py`, 75 s, on `2_correlation/rho.csv`; 2000 permutations. Output in
-`output/1_exploration/ncd/pathway/3_cross_sample/`. Rule in section 6. Counts are for the 46 primary programs
+`output/3_ncd/pathway/3_cross_sample/`. Rule in section 6. Counts are for the 46 primary programs
 unless stated.
 
 | | Main set, 0.05 | Main set, 0.10 | All cells, 0.05 | All cells, 0.10 |
@@ -1244,3 +1244,4 @@ The mark for low reliability and the support count use the sets of step 2 as the
 - 2026-11-29 (pointer only): the advisor commented on this analysis (pooled raw counts let one gene dominate,
   ignore the baseline of each gene and cancel opposite directions). The revision is a separate analysis in
   `ncd_module_exploration.md`; this document, its code and its output are unchanged.
+- 2026-12-25: project folder reorganised around NCD (user). `code/1_exploration/` is now `code/3_ncd/` and `output/1_exploration/` is now `output/3_ncd/`, one subfolder per analysis; the paths in this document are updated, the earlier Log entries keep the paths of their time. Old-to-new path map: `plans/README.md`.

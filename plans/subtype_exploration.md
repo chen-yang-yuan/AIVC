@@ -1,4 +1,4 @@
-# Tumor-cell subtype exploration (`code/1_exploration/1_cytoplasmic/`)
+# Tumor-cell subtype exploration (`code/3_ncd/expression/`)
 
 Current as of 2026-11-14. Summarises the per-sample, uncorrected pooled and sample-corrected pooled (cytoplasmic and
 nuclear) subtyping of the tumor cells of five Xenium 5K samples, answers the two extension questions (are the
@@ -21,7 +21,7 @@ pooled).
 
 | Step | Where | What |
 |---|---|---|
-| Gene set | `1_enrichment.ipynb` | 634 genes that are highly variable (seurat_v3) in >= 2 samples and cytoplasm-enriched (log2FC cyto vs nuc > 0, FDR < 0.05) in >= 3 of 5 samples (`output/1_exploration/enrichment/overlap_genes_3plus_samples.npy`). |
+| Gene set | `1_enrichment.ipynb` | 634 genes that are highly variable (seurat_v3) in >= 2 samples and cytoplasm-enriched (log2FC cyto vs nuc > 0, FDR < 0.05) in >= 3 of 5 samples (`output/3_ncd/expression/enrichment/overlap_genes_3plus_samples.npy`). |
 | Embedding | `2_embedding.py` (per sample), `4_pooled_embedding.py` (pooled), HGCC | Compartment matrix (all decoded transcripts), `normalize_total(1e4)` on the full panel with the compartment total as size factor, subset to the gene set, log1p, regress out log10(compartment depth + 1), z-score per gene (clip 10), PCA(50), kNN(30 neighbours, 30 PCs), UMAP, t-SNE. |
 | Clustering and annotation | `subtype_utils.py`, used by `3_clustering.ipynb` and the three `4_pooled*.ipynb` | Louvain sweep (0.5 to 1.5), Wilcoxon DE, program scores on `layers["lognorm"]` (hallmark/GOBP + curated Interferon, Complement / acute phase, Stress response, Lysosome, Cholesterol synthesis, Myeloid border). A cluster gets a program label when its markers overlap the program (hypergeometric p < 1e-3) or its mean program-score z > 0.5; overrides: Low depth (median < 20 gene-set transcripts), Stroma border (EMT/stroma cluster within 25 um of fibroblasts). Claude reviews every run and fixes the resolution and manual labels in the notebook config with dated reasoning; no cluster is hand-labelled by the user. |
 | Pooled comparison | `comparison/` of each pooled run | Label presence pooled vs per sample, per-sample label agreement (share of a per-sample label's cells that carry the same pooled label; recovered = the pooled clustering has the label and the median agreement over the samples that have it is >= 0.5), ARI/NMI, batch mixing (same-sample kNN fraction over its expected value, neighbourhood entropy, sample R2 of PCs), sample-specific clusters (top-sample share / expected share > 3; CC, 35 % of the cells, has a maximum ratio of 2.8 and can never be flagged). Cells without a stored kNN neighbour (identical vectors, i.e. zero counts) are left out of the kNN statistics. |
@@ -40,7 +40,7 @@ LC is a deep sample; the gene set is cytoplasm-enriched by construction, so the 
 
 Requested by the advisor (2026-11-07): how many target genes other search criteria give and how they overlap
 with the 634. The notebook runs locally (AIVC-env), reads the five tumor-cell objects and cytoplasmic matrices,
-and writes to `output/1_exploration/gene_set_sensitivity/` (`gene_sample_criteria.csv` per gene and sample,
+and writes to `output/3_ncd/expression/gene_set_sensitivity/` (`gene_sample_criteria.csv` per gene and sample,
 `scenario_counts.csv` per scenario and threshold pair, `hvg_basis_agreement.csv` / `.png`, `detection_vs_logfc.csv`,
 `trajectory_counts.png`, `trajectory_overlap.png`, `summary.txt`). The 634-gene set and every analysis built on it
 are unchanged. Varied: (1) the enrichment criterion, logFC/FDR (current) or cytoplasmic detection (count > 0 in
@@ -83,7 +83,7 @@ and sample-dependent, and at any threshold it trades compartment specificity for
 ## 3. Per-sample analysis (cytoplasmic, `3_clustering.ipynb`)
 
 Resolutions after review: BC 1.0, OC 1.5, CC 1.2, LC 1.5, Prostate 1.5; 13 to 17 clusters per sample. Outputs in
-`output/1_exploration/<sample>/` and `cross_sample/`.
+`output/3_ncd/expression/<sample>/` and `cross_sample/`.
 
 Label share (% of tumor cells) per sample:
 
@@ -127,7 +127,7 @@ Findings:
 - Whether the per-sample labels are the same state in different tumors cannot be decided per sample; this is what
   the pooled runs test.
 
-## 4. Uncorrected pooled analysis (cytoplasmic, `4_pooled.ipynb`, `output/1_exploration/pooled/`)
+## 4. Uncorrected pooled analysis (cytoplasmic, `4_pooled.ipynb`, `output/3_ncd/expression/pooled/`)
 
 Depth regression and scaling on the pooled matrix, no correction for sample (the reference for the raw sample
 effect). Resolution 1.0, 16 clusters, 9 labels.
@@ -154,7 +154,7 @@ then one PCA/kNN/UMAP on all cells. Every gene has mean 0 and unit variance with
 mean differences and sample-specific depth slopes are removed before pooling; differences in within-sample
 covariance are not.
 
-### 5.1 Cytoplasmic (`4_pooled_sample_corrected.ipynb`, `output/1_exploration/pooled_sample_corrected/`)
+### 5.1 Cytoplasmic (`4_pooled_sample_corrected.ipynb`, `output/3_ncd/expression/pooled_sample_corrected/`)
 
 Resolution 1.0, 16 clusters, 11 labels (reviewed: cluster 4 G2/M, 3 ER stress, 5 Stress response, 9 Myeloid
 border, 10 Low depth, 11 Hypoxia, 0/12 Baseline).
@@ -194,7 +194,7 @@ after it. Per-sample label shares are similar
 across samples (S-phase 7 to 17 %, Hypoxia 10 to 22 %, ER stress 8 to 21 %, Baseline 12 to 27 %) because the
 correction removes between-sample differences in average activity by construction.
 
-### 5.2 Nuclear (`4_pooled_sample_corrected_nuclear.ipynb`, `output/1_exploration/pooled_sample_corrected_nuclear/`)
+### 5.2 Nuclear (`4_pooled_sample_corrected_nuclear.ipynb`, `output/3_ncd/expression/pooled_sample_corrected_nuclear/`)
 
 The same procedure on the nuclear matrix of the same 634 genes, compared cell by cell with the cytoplasmic
 sample-corrected labels of 5.1 (section 11 of the notebook, `comparison/*_vs_pooled_cyto*`). Resolution 1.0, 21
@@ -409,17 +409,17 @@ and myeloid-adjacent cells; the matched-control discipline of the Fig. 1 explora
 
 ## 9. Code, outputs and re-run rules
 
-Run order in `code/1_exploration/1_cytoplasmic/` (the shared `subtype_utils.py` is one level up; notebooks
+Run order in `code/3_ncd/expression/` (the shared `subtype_utils.py` is one level up; notebooks
 locally in `AIVC-env` from that folder; `.py` + `.sh` on HGCC, then `make out-pull`): `1_enrichment.ipynb` ->
 `2_embedding.py` -> `3_clustering.ipynb` -> `4_pooled_embedding.py` (three variants: `--correction none`,
 `--correction sample`, `--correction sample --compartment nuclear`) -> `4_pooled.ipynb`,
 `4_pooled_sample_corrected.ipynb`, `4_pooled_sample_corrected_nuclear.ipynb` (in this order: the nuclear notebook
 reads the tables of the sample-corrected cytoplasmic run, and all three read the per-sample tables of
 `3_clustering.ipynb`) -> `5_target_gene_sensitivity.ipynb` (independent) -> `6_stress_substates.ipynb` (reads the
-two sample-corrected pooled objects). `code/1_exploration/old/` is the archive of the superseded first design
+two sample-corrected pooled objects). `code/3_ncd/old/` is the archive of the superseded first design
 (full panel, six samples, parameter grid) and is not part of the pipeline.
 
-| Folder in `output/1_exploration/` | Content | Written by | On re-run |
+| Folder in `output/3_ncd/expression/` | Content | Written by | On re-run |
 |---|---|---|---|
 | `enrichment/` | `overlap_genes_3plus_samples.npy` (the 634 genes), `overlap_genes_counts.png` | `1_enrichment.ipynb` | overwritten |
 | `<sample>/` (root) | `enrichment_results.csv` (per-gene compartment statistics; the Wilcoxon column is spelled `wilconxon_stat`), `adata_cytoplasmic_embedded.h5ad`, `adata_nuclear_embedded.h5ad` | `1_enrichment.ipynb`, `2_embedding.py` | kept by the clustering notebook. The per-sample nuclear objects are read by no current notebook (the nuclear analysis is pooled). |
@@ -465,3 +465,4 @@ ids and labels exactly (checked on every re-run, last 2026-11-14), so the review
   document are now in `code/1_exploration/1_cytoplasmic/` (names unchanged; `subtype_utils.py` stays one level up
   and is shared with the NCD analysis; relative paths in the scripts are now `../../../`). No analysis was changed
   or rerun.
+- 2026-12-25: project folder reorganised around NCD (user). `code/1_exploration/` is now `code/3_ncd/` and `output/1_exploration/` is now `output/3_ncd/`, one subfolder per analysis; the paths in this document are updated, the earlier Log entries keep the paths of their time. Old-to-new path map: `plans/README.md`. Code now in `code/3_ncd/expression/` (was `1_cytoplasmic/`), outputs in `output/3_ncd/expression/`.

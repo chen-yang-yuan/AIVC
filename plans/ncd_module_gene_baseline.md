@@ -5,7 +5,7 @@ the curated programs and of single genes; 13.2), step 2a (embedding and clusteri
 13.3), step 2b (selection of the clustering and annotation of the substates; 13.4, 13.5), step 3 (substates
 against tumor stress; 13.6) and step 4 (summary; 13.7). Conclusions in section 14. The cell-baseline task and
 the comparison of the two tasks are separate and wait for the user's go-ahead. The analysis was reframed on 2026-12-04 after the talk with the advisor; the
-first version (run and audited by 2026-12-02) is the technical record in `ncd_module_exploration_archive.md`,
+first version (run and audited by 2026-12-02) is the technical record in `old/ncd_module_exploration_archive.md`,
 summarised in section 7. Every script of this task is new and every step is run from the start, one step at a
 time, each after the user's go-ahead.
 
@@ -86,7 +86,7 @@ delta = sum of e / sum of v         one-step estimate of the shift of the log ra
 
 Both tasks use the same features (user, 2026-12-04):
 
-- The 46 primary curated programs of the pathway analysis (`output/1_exploration/ncd/pathway/0_programs/`, read
+- The 46 primary curated programs of the pathway analysis (`output/3_ncd/pathway/0_programs/`, read
   only). The 4 compact programs are dropped; they are nested in primary ones. All genes of a program enter its
   score with sign +1.
 - Reference: the lean is reported beside every result and is not a clustering feature.
@@ -388,7 +388,7 @@ the step (section 5); the summary figures of step 4 are the ones to show first.
 
 ## 7. What is known from the first version
 
-Numbers and procedures are in `ncd_module_exploration_archive.md` (its 13.1 and 13.2). Values in the order BC /
+Numbers and procedures are in `old/ncd_module_exploration_archive.md` (its 13.1 and 13.2). Values in the order BC /
 OC / CC.
 
 - Gene baselines differ widely between genes and agree between the samples (Spearman 0.82 to 0.84).
@@ -456,7 +456,7 @@ What a future attempt has to pass before its result is read: no module in data r
 planted module is found. Since one gene in one cell carries little, an attempt in single cells is unlikely to
 pass without some pooling.
 
-Archived code: `code/1_exploration/2_ncd/module/old/module_search_single_cells/` (step script, test script,
+Archived code: `code/3_ncd/module/old/module_search_single_cells/` (step script, test script,
 the helper version they used); first version in `module/old/`.
 
 ## 10. Decisions
@@ -490,12 +490,12 @@ the helper version they used); first version in `module/old/`.
 
 ## 12. Code and output
 
-- Code: `code/1_exploration/2_ncd/module/gene_baseline/` (steps) and `code/1_exploration/2_ncd/module/shared/`
+- Code: `code/3_ncd/module/gene_baseline/` (steps) and `code/3_ncd/module/shared/`
   (helper `residual_utils.py`, shared with the companion task). Scripts run from their own folder. Output:
-  `output/1_exploration/ncd/module/gene_baseline/`, one numbered folder per step; the helper refuses to write
+  `output/3_ncd/module/gene_baseline/`, one numbered folder per step; the helper refuses to write
   outside `ncd/module/gene_baseline/` and `ncd/module/cell_baseline/`.
-- Archive (not in git, not run again): the first version, scripts in `code/1_exploration/2_ncd/module/old/` and
-  outputs in `output/1_exploration/ncd/module/old/`; the module search in single cells, scripts in
+- Archive (not in git, not run again): the first version, scripts in `code/3_ncd/module/old/` and
+  outputs in `output/3_ncd/module/old/`; the module search in single cells, scripts in
   `module/old/module_search_single_cells/` (no outputs kept).
 - The pathway analysis, the two ratio analyses and their outputs are not touched; the program list and the
   stress table are read only.
@@ -992,3 +992,4 @@ the lean.
 - 2026-12-05: step 4 run (`4_summary.py`, 13.7): one summary figure per sample and feature set, an overview
   across the samples, two tables and a text, all read from steps 2b and 3. Conclusions written (section 14).
   The gene-baseline task is concluded; the cell-baseline task and the comparison wait for the user's go-ahead.
+- 2026-12-25: project folder reorganised around NCD (user). `code/1_exploration/` is now `code/3_ncd/` and `output/1_exploration/` is now `output/3_ncd/`, one subfolder per analysis; the paths in this document are updated, the earlier Log entries keep the paths of their time. Old-to-new path map: `plans/README.md`.

@@ -2,8 +2,10 @@
 
 Created 2026-12-16 (split from `subcellular_framework_brainstorm.md`, which held it as its sections 1 and
 2; the section numbers are unchanged). Status (2026-12-20): **diagnosis written; the advisor's diagnostic
-check run and audited; a last diagnostic step (section 3: embedding and subtyping on the raw ratio of gene
-sets) is implemented and waits for its run on HGCC.** Nothing further is produced without the user's word.
+check run and audited; the last diagnostic step (section 3: embedding and subtyping on the raw ratio of gene
+sets) is run and audited, with a direct test of the program scores against the cell-wide lean (3.7). The
+diagnostic work is complete.** Nothing further is produced without the user's
+word.
 
 This document is the recap of what is wrong with the NCD analyses so far. It is not part of the NCD module
 analysis and it is not a new analysis plan.
@@ -15,10 +17,11 @@ analysis and it is not a new analysis plan.
 - Section 2 is the real-data diagnostic check the advisor asked for (tissue maps in OC and CC). Its
   conclusion (2.7) agrees with the diagnosis.
 - Section 3 is the last diagnostic step (user, 2026-12-20): the embedding and subtyping that was never run
-  on the ratio grouped by gene sets. After it the issue is closed.
+  on the ratio grouped by gene sets. Its result (3.5, 3.6): the substates are bands of the cell-wide lean
+  and no program marks a substate. With it the issue is closed.
 - The frameworks other than the NCD ratio are in `subcellular_framework_brainstorm.md` (ideas only).
 
-**Recap in five points.**
+**Recap in seven points.**
 
 1. A program cluster of the raw-ratio analysis is three layers: which cells express the program
    (expression), the cell-wide lean, and a program-specific shift. The tissue pattern comes from the first
@@ -33,13 +36,21 @@ analysis and it is not a new analysis plan.
    that is mostly the cell-wide lean and goes with the cell baseline (2.5, 2.6).
 5. The preserved per-gene pattern is therefore not evidence that an NCD definition carries a
    program-specific signal in single cells (2.6, 2.7).
+6. Embedding and subtyping on the raw ratio grouped by the 46 programs gives one continuum ordered by the
+   cell-wide lean. Its clusters are 6 to 7 bands of the lean under both corrections; no program marks a
+   cluster (3.5, 3.6).
+7. Direct test in BC, OC and CC, for the ratio-based and the residual-based program score: all 46
+   programs follow the nuclear share of the cell (median Spearman -0.46 to -0.60), every pair of programs
+   is positively correlated (median r 0.25 to 0.45, against 0.02 in the null), and 74 to 90 % of what is
+   reproducible in a program score goes through the lean. The part beyond the lean is small (0.03 to 0.05
+   in correlation units) but not zero (3.7).
 
 ## 1. Diagnosis: why the patterns of the raw-ratio analysis are not recovered
 
 ### 1.1 The question and the answer in one sentence
 
 Question of the advisor (2026-12-16): the raw-ratio analysis shows patterns (for example
-`output/1_exploration/ncd/raw_ratio/5_annotation/depth/spatial/tissue_interferon.png`). Why are they not
+`output/3_ncd/raw_ratio/5_annotation/depth/spatial/tissue_interferon.png`). Why are they not
 recovered (1) when genes are pooled into gene sets and (2) after the gene-level baseline correction, which he
 takes to be a subtraction of each gene's median?
 
@@ -223,7 +234,7 @@ the gene-set scores combine the gene-level scores, and both versions of the resi
 A gene qualifies in a sample if:
 
 1. it is a marker shifted to the cytoplasm of the label in the raw-ratio annotation (the 30 such markers of
-   `output/1_exploration/ncd/raw_ratio/5_annotation/depth/markers/markers_<label>.csv`);
+   `output/3_ncd/raw_ratio/5_annotation/depth/markers/markers_<label>.csv`);
 2. it belongs to the pathway. Interferon: the Interferon response program of the pathway analysis or the
    curated Interferon program of the cytoplasmic analysis. Differentiation / stress: the label has no single
    pathway; a gene counts if it is in the curated Stress response program or in one of the programs p53
@@ -299,7 +310,7 @@ Figures (300 dpi; one point per tumor cell):
   extreme cells. The maps show where an item has transcripts and how strong the colours are. They do not
   show reliably whether the cells of a dense region share a direction; 2.5 gives numbers for that.
 
-Code in `code/1_exploration/2_ncd/diagnostic/`, each script run locally from that folder:
+Code in `code/3_ncd/diagnostic/`, each script run locally from that folder:
 
 | Script | Step | Time | Output folder |
 |---|---|---|---|
@@ -308,7 +319,7 @@ Code in `code/1_exploration/2_ncd/diagnostic/`, each script run locally from tha
 | `2_checks.py` | checks of 2.5 (own code, does not import the map script) | 1.5 min | `2_checks/` |
 
 ```
-output/1_exploration/ncd/diagnostic/
+output/3_ncd/diagnostic/
   0_genes/
     candidates.csv           per sample, category and marker gene: marker rank, gene sets of the pathway,
                              transcripts per cell, detection in and outside the label, marker strength in
@@ -574,8 +585,8 @@ colour differences remain among the coloured cells. They are not detection alone
 
 ## 3. Last diagnostic step: embedding and subtyping on the raw ratio of gene sets
 
-State (2026-12-20): scripts written and tested locally on a subsample; the embedding waits for the run on
-HGCC (user); annotation not started. No result yet.
+State (2026-12-20): complete. The embedding was run on HGCC (8 tasks, 15 to 41 min each) and pulled; the
+annotation was run locally (initial run, audit, final run). Results in 3.5, conclusion in 3.6.
 
 ### 3.1 Purpose and decisions
 
@@ -659,33 +670,69 @@ the 46 programs in place of the 500 genes.
    and program the mean corrected score, the mean L, the share of cells with a transcript, the share with
    both compartments and the mean number of transcripts.
 
-**Annotation (local, `4_annotation.py`; planned, not written yet).** Both corrections go through the same
-steps:
+**Annotation (`4_annotation.py`, local, 2 min).** Both corrections go through the same steps. Nothing is
+compared with earlier labels and nothing is linked to tumor stress (user). The clusters of the five stored
+resolutions are used; nothing is re-clustered.
 
-1. Checks of the pulled tasks; description of the embedding (data against null, PCs against the
-   covariates, sample effect).
-2. Resolution sweep: clusters, ARI of the two halves, best Jaccard of each cluster with the halves and
-   with the null, Cramér's V with sample, tissue-neighbour ratio, share of the variance of the nuclear
-   share between the clusters. Initial run, audit, resolution written into `CONFIG`.
-3. Cluster table: size, samples, covariates; per program the mean corrected score, the mean L, the share
-   of cells with a transcript and the mean number of transcripts (amount against direction). General lean
-   of a cluster = median over the programs; specific shift = mean minus lean; uniform shift share U.
-4. Labels: automatic rule (level of the lean if U is at least 0.4; otherwise the programs with the largest
-   specific shift and their direction; otherwise "Unmarked"), then the audit with manual labels in
-   `CONFIG`. Lean-driven substates are labelled as such.
-5. Figures (300 dpi): UMAP by cluster, label, sample and covariates, UMAP of the null, heat maps label x
-   program, sample composition, tissue maps of the labels in the five samples, box plots of the
-   covariates. The two corrections side by side: ARI and cross-table of the labels.
+Measures of a cluster (the same for a label):
+
+| Measure | Definition |
+|---|---|
+| General lean | median over the 46 programs of the cluster's mean corrected score |
+| Specific shift | mean corrected score of a program minus the general lean |
+| U (uniform shift share) | lean^2 / mean over the programs of mean^2, the measure of the step 4R review; from 0.4 the cluster is a lean band |
+| Cell lean score | mean of a cell's corrected scores over the 46 programs |
+| Shift beyond the lean | mean corrected score of a program minus slope x mean cell lean score of the cluster; the slope of the program on the cell lean score is fitted over all cells (regression through the origin) |
+| Lean explained | 1 - sum of squares of the shifts beyond the lean / sum of squares of the program means |
+| Amount | log2 of the mean transcripts of a program in the cluster over all cells |
+| Overlap with a run | best Jaccard with a cluster of half A, half B or the null over the five resolutions of that run |
+| Chance of an overlap | the largest Jaccard expected with any cluster of that run if the run were independent of the data clusters (shares p and q of the cells: p q / (p + q - p q)) |
+| Repeatable | the smaller overlap with the two halves is at least 0.3 and at least twice chance |
+| Also in the null | the overlap with the null is at least 0.1 and at least twice chance |
+| Solid | repeatable, not in the null, and at least 3 samples with half their expected share |
+| Spatial ratio | same-cluster share among the 10 nearest tumor cells of the sample, over chance |
+| Type | lean band (U at least 0.4); otherwise program-marked (a specific shift of at least 0.25); otherwise unmarked |
+
+The shift beyond the lean is needed because a program with many transcripts follows the lean of its cell
+more closely than the median program. In a lean band such a program has a specific shift without any
+program-specific signal. The thresholds 0.4, 0.3, 0.1 and 3 samples are those of the step 4R review. The
+factor "twice chance" is added because with 4 to 9 large clusters independent partitions already reach a
+Jaccard of 0.03 to 0.24.
+
+Steps:
+
+1. Checks: the 8 tasks are complete; the four runs hold the same cells in the same order as the local
+   counts; the program scores are recomputed from the local counts with `set_utils.py` and their cluster
+   means are compared with those written on HGCC at every resolution.
+2. Embedding: variance explained by the PCs in data, null and halves; PCs of the data against the
+   covariates; sample effect.
+3. Resolution sweep, per resolution: clusters by type, repeatable clusters, clusters also in the null,
+   solid clusters, ARI of the two halves, Cramér's V of cluster and sample, spatial ratio, share of the
+   variance of the nuclear share between the clusters. Suggested by the rule: the smallest resolution with
+   the most solid clusters.
+4. Annotation. Automatic: a lean band is named by its rank among the lean bands and its lean; a
+   program-marked cluster by its two largest specific shifts and their direction; otherwise "Unmarked".
+   The audit writes the resolution and the labels into `CONFIG`, with its reasons as a dated comment.
+   Clusters with the same label merge.
+5. Labels: the measures above for the labels; table label x program (mean corrected score, specific
+   shift, shift beyond the lean, mean L, share of cells with a transcript, amount).
+6. Figures (300 dpi): UMAP by cluster, label, sample and covariates; UMAP of the null; heat maps label x
+   program (score, specific shift, shift beyond the lean, amount); compositions; tissue maps of the labels
+   in the five samples (all labels, and one map per label); box plots of the covariates.
+7. The two corrections side by side: summary, ARI and cross-table of the labels.
+
+Workflow: initial run with an empty `CONFIG` (log in `logs/4_annotation_initial.log`), audit of its tables
+and figures, final run with the reviewed `CONFIG` (`logs/4_annotation_final.log`).
 
 ### 3.3 Code, commands and output
 
-Code in `code/1_exploration/2_ncd/diagnostic/`:
+Code in `code/3_ncd/diagnostic/`:
 
 | Script | Where | Content |
 |---|---|---|
 | `set_utils.py` | | programs, pooled counts of a sample for a run, score, correction; used by both scripts |
 | `3_embedding.py` + `3_embedding.sh` | HGCC, SLURM array 0-7 (16 CPUs, 64 GB) | the embedding tasks; task ids 0 to 3 `zscore`, 4 to 7 `depth`, each data, null, half_a, half_b |
-| `4_annotation.py` | local | not written yet |
+| `4_annotation.py` | local, 2 min | resolution, annotation, figures, the two corrections side by side; reviewed `CONFIG` |
 
 Commands of the embedding:
 
@@ -694,13 +741,13 @@ Commands of the embedding:
 | 1 | local, repo root | `make push` |
 | 2 | HGCC | `cd ~/hulab/projects/AIVC && git pull` |
 | 3 | local, repo root | `make ncd-module-push-dry` ; `make ncd-module-push` (sends `programs.gmt`) |
-| 4 | HGCC | `cd code/1_exploration/2_ncd/diagnostic && mkdir -p logs && sbatch 3_embedding.sh` |
+| 4 | HGCC | `cd code/3_ncd/diagnostic && mkdir -p logs && sbatch 3_embedding.sh` |
 | 5 | HGCC | `squeue -u $USER` ; `python3 3_embedding.py --status` (after `conda activate preprocessing-env`) |
 | 6 | HGCC, a failed task | `sbatch --array=<ids> 3_embedding.sh` (complete tasks are skipped) |
 | 7 | local, repo root | `make ncd-diagnostic-pull-dry` ; `make ncd-diagnostic-pull` |
 
 ```
-output/1_exploration/ncd/diagnostic/
+output/3_ncd/diagnostic/
   3_embedding/<correction>/<run>/     zscore, depth x data, null, half_a, half_b
     cells.csv.gz                 per cell: sample, id, coordinates, areas, depth, nuclear share, programs
                                  with a transcript, UMAP, cluster at each resolution
@@ -710,11 +757,24 @@ output/1_exploration/ncd/diagnostic/
     cluster_program_means.csv.gz per resolution, cluster and program: mean corrected score, mean L, share
                                  of cells with a transcript and with both compartments, mean transcripts
     cluster_sizes.csv, checks.csv, connectivities.npz (data only), summary.txt
-  4_annotation/                  (planned) <correction>/clustering|annotation|spatial|characteristics/,
-                                 comparison/, summary.txt
+  4_annotation/
+    <correction>/clustering/     embedding.csv/.png, resolution_sweep.csv/.png, clusters_by_resolution.csv,
+                                 umap_clusters.png, umap_labels.png, umap_sample.png, umap_covariates.png,
+                                 umap_null_clusters.png, umap_null_covariates.png, label_composition.png,
+                                 label_sample_composition.png, cluster_sample_composition.png
+    <correction>/annotation/     cluster_annotation.csv, label_table.csv, program_scores_by_label.csv,
+                                 heatmap_program_scores.png, heatmap_specific_shift.png,
+                                 heatmap_beyond_lean.png, heatmap_transcripts.png, cell_substates.csv.gz
+    <correction>/spatial/        tissue_labels.png, tissue_<label>.png
+    <correction>/characteristics/ label_characteristics.csv, boxplot_characteristics.png
+    comparison/                  comparison.csv, labels_both.csv, label_correspondence.csv/.png
+    summary.txt
 ```
 
-### 3.4 Checks of the implementation (local, 2026-12-20)
+The run named `null` is read as a missing value by pandas with its default settings; read
+`embedding.csv` with `keep_default_na=False`.
+
+### 3.4 Checks of the implementation (2026-12-20)
 
 - All 8 tasks run to the end on a subsample of 4,000 cells per sample (`--all --quick`).
 - C and N of BC, OC and CC equal the pooled counts stored by the pathway analysis
@@ -730,16 +790,276 @@ output/1_exploration/ncd/diagnostic/
   cluster means of the four quantities were recomputed with separate code from the cell table; they agree
   with the written tables to the precision of the files (relative difference at most 4e-5).
 
+- The pulled results: 8 of 8 tasks complete, each with 596,389 cells in the same order as the local
+  counts; Louvain in all tasks; no score clipped; after the correction every program has mean 0 and SD 1
+  in every sample, and under `depth` the slope on depth is 0.
+- The program scores recomputed locally reproduce the cluster means written on HGCC at all five
+  resolutions and under both corrections (mean corrected score, mean L, share of cells with a transcript,
+  share with both compartments, mean transcripts): difference at most 5e-5 (relative for values above 1),
+  the precision of the files.
+
 ### 3.5 Results
 
-Not available yet.
+All numbers are from `4_annotation/summary.txt` and the tables next to it.
+
+**The embedding is one continuum ordered by the cell-wide lean.**
+
+| | zscore | depth |
+|---|---|---|
+| Variance explained by PC1: data | 38.3 % | 38.1 % |
+| Variance explained by PC1: transcript halves | 27.5 % | 27.4 % |
+| Variance explained by PC1: null | 6.6 % | 6.6 % |
+| Variance explained by PC2: data | 2.9 % | 2.9 % |
+| Spearman of PC1 with the nuclear share of the transcripts | -0.92 | -0.91 |
+| Spearman of PC1 with the nucleus share of the cell area | -0.73 | -0.73 |
+| Spearman of PC1 with log depth | -0.01 | -0.01 |
+| Spearman of the cell lean score with the nuclear share | -0.92 | -0.91 |
+
+- The UMAP is a single arc without gaps. The nuclear share of the transcripts runs along it from 0.8 to
+  0.15 (`umap_covariates.png`).
+- The null, which removes the lean, gives a round cloud without structure (`umap_null_clusters.png`).
+- Sample effect: Cramér's V of cluster and sample is 0.06 to 0.09 at every resolution. One exception in
+  the graph: 75 % of the neighbours of an LC cell are LC cells (10 times its share of the cells).
+
+**Resolution sweep.** Both corrections behave alike:
+
+| Resolution | Clusters (zscore / depth) | Lean bands | Solid | ARI of the two halves | Largest shift beyond the lean |
+|---|---|---|---|---|---|
+| 0.5 | 4 / 4 | 4 / 4 | 4 / 4 | 0.21 / 0.30 | 0.04 / 0.03 |
+| 0.8 | 6 / 6 | 6 / 6 | 6 / 6 | 0.21 / 0.20 | 0.08 / 0.06 |
+| 1.0 | 7 / 6 | 7 / 6 | 7 / 6 | 0.20 / 0.20 | 0.08 / 0.06 |
+| 1.2 | 7 / 6 | 7 / 6 | 7 / 6 | 0.16 / 0.17 | 0.13 / 0.05 |
+| 1.5 | 9 / 8 | 8 / 8 | 5 / 7 | 0.14 / 0.15 | 0.30 / 0.29 |
+
+- At resolutions 0.5 to 1.2 every cluster is a lean band: U is 0.95 to 1.03 (one cluster 0.64, zscore at
+  1.2), and the lean explains 95 to 100 % of the program means (the same cluster 55 %).
+- These clusters repeat in both halves (Jaccard 0.31 to 0.74, against 0.05 to 0.20 by chance). None is in
+  the null (Jaccard 1.0 to 1.4 times chance).
+- The clusters explain 74 to 82 % of the variance of the nuclear share and 85 to 95 % of the variance of
+  the cell lean score.
+- The ARI between the clusters of the data and of the null is 0.002 to 0.006.
+
+**Resolution chosen in the audit: 1.0 for both corrections** (7 bands under zscore, 6 under depth). It is
+the largest resolution at which every cluster is a pure lean band that repeats in both halves.
+
+- 0.5 and 0.8 are coarser cuts of the same continuum.
+- At 1.2 one zscore cluster starts to split the middle of the arc along a second contrast, and the ARI of
+  the halves falls.
+- At 1.5 the middle splits further (zscore clusters 3, 4, 5, 8; depth 3, 4) along one contrast:
+  Inflammatory response, TNFa signalling and IL6/JAK/STAT3 against Ribosome biogenesis, RNA localisation
+  and MYC targets (0.19 to 0.30 beyond the lean). These clusters are not repeatable under zscore (Jaccard
+  with the halves 0.19 to 0.29), and one of the two is not under depth (0.26).
+- The rule suggested 1.0 for zscore and 1.5 for depth. For depth it was overridden: the gain at 1.5 is one
+  split of a lean band, and two of its eight clusters carry the contrast that does not repeat.
+- The clusters cut a continuum, so the number of bands is set by the resolution and not by the data.
+
+**Labels (final run).** Every cluster is a lean band; no cluster is program-marked or unmarked. The bands
+are named by their rank from the nucleus to the cytoplasm.
+
+zscore, 7 bands:
+
+| Band | Cells | Share | General lean | Median nuclear share | Median nucleus area share | Jaccard with the halves (A / B) | Spatial ratio | Largest shift beyond the lean |
+|---|---|---|---|---|---|---|---|---|
+| 1 strongly nucleus-leaning | 52,755 | 8.8 % | -1.07 | 0.75 | 0.74 | 0.51 / 0.62 | 1.32 | 0.04 |
+| 2 nucleus-leaning | 107,265 | 18.0 % | -0.57 | 0.64 | 0.64 | 0.50 / 0.50 | 1.14 | 0.01 |
+| 3 slightly nucleus-leaning | 119,139 | 20.0 % | -0.22 | 0.56 | 0.57 | 0.43 / 0.32 | 1.05 | 0.02 |
+| 4 balanced | 105,037 | 17.6 % | +0.06 | 0.48 | 0.50 | 0.38 / 0.35 | 1.03 | 0.04 |
+| 5 slightly cytoplasm-leaning | 96,724 | 16.2 % | +0.35 | 0.41 | 0.43 | 0.41 / 0.43 | 1.06 | 0.03 |
+| 6 cytoplasm-leaning | 76,140 | 12.8 % | +0.71 | 0.31 | 0.34 | 0.41 / 0.45 | 1.17 | 0.02 |
+| 7 strongly cytoplasm-leaning | 39,329 | 6.6 % | +1.28 | 0.18 | 0.23 | 0.57 / 0.43 | 1.37 | 0.08 |
+
+depth, 6 bands:
+
+| Band | Cells | Share | General lean | Median nuclear share | Median nucleus area share | Jaccard with the halves (A / B) | Spatial ratio | Largest shift beyond the lean |
+|---|---|---|---|---|---|---|---|---|
+| 1 strongly nucleus-leaning | 33,290 | 5.6 % | -1.19 | 0.78 | 0.76 | 0.42 / 0.40 | 1.36 | 0.06 |
+| 2 nucleus-leaning | 107,320 | 18.0 % | -0.64 | 0.66 | 0.66 | 0.46 / 0.42 | 1.17 | 0.02 |
+| 3 slightly nucleus-leaning | 136,914 | 23.0 % | -0.25 | 0.57 | 0.58 | 0.38 / 0.44 | 1.05 | 0.01 |
+| 4 balanced | 137,502 | 23.1 % | +0.10 | 0.47 | 0.50 | 0.47 / 0.49 | 1.03 | 0.02 |
+| 5 cytoplasm-leaning | 105,852 | 17.7 % | +0.47 | 0.37 | 0.40 | 0.50 / 0.44 | 1.09 | 0.02 |
+| 6 strongly cytoplasm-leaning | 75,511 | 12.7 % | +1.06 | 0.23 | 0.27 | 0.65 / 0.52 | 1.27 | 0.05 |
+
+- Programs. The largest specific shift is +0.37 under zscore and +0.38 in absolute value under depth
+  (Translation, in the outer bands). The pattern is the same in every band and changes sign with the
+  lean: Translation, MYC targets and ER stress follow the lean more than the median program; KRAS
+  signalling up, Cholesterol homeostasis and DNA repair follow it less. It is what the lean predicts: the
+  largest shift beyond the lean is 0.08 (zscore) and 0.06 (depth).
+- Depth and amount. The median log depth of the bands is 2.42 to 2.48; the bands explain 0.1 % of the
+  variance of depth or less.
+- Cell geometry. The median nucleus share of the cell area falls from 0.74 to 0.23 across the zscore
+  bands (0.76 to 0.27 under depth), and the median cell area rises from 65 to 90 um2.
+- Samples. All five samples are in every band. The two outer bands hold 1.7 to 2.5 times the expected
+  share of LC. LC has the most transcripts (96 % of its pairs have both compartments), so its cell lean
+  score spreads most (SD 0.85, against 0.52 to 0.65 in the other samples).
+- Tissue. The same-band share among the 10 nearest tumor cells is 1.03 to 1.37 times chance, highest in
+  the two outer bands. The tissue maps show regions that lean to the nucleus or to the cytoplasm, most
+  visibly in CC and LC (`tissue_labels.png`).
+- The two corrections. The ARI of the two label sets is 0.57. Every zscore band falls into one or two
+  adjacent depth bands (at least 99.8 % of its cells).
+
+**Audit.**
+
+- Workflow: the script was run with an empty `CONFIG`, read against its tables and figures, then rerun
+  with the reviewed `CONFIG`. One figure change after the first final run: the colours of the middle bands
+  were white on the white tissue map and are now grey.
+- Second audit of the script (2026-12-20), read line by line. One correction: the chance value of an
+  overlap was taken from the resolution of the best match only; it is now the largest value over all five
+  resolutions, as defined in 3.2. The chance values rose slightly (largest 0.24); no cluster or label
+  changed its flags, and the suggested resolutions are the same. Three cleanups without effect on the
+  tables: the spatial ratio is computed once per grouping, one docstring and one panel title corrected.
+  All tables are identical to the run before except the chance columns.
+- Independent recomputation with separate code for two zscore bands: the Jaccard with half A (0.511 and
+  0.382) and, from the HGCC cluster means, the general lean and U of band 1 agree with the tables.
+- The band tables above are written from `label_table.csv` by code.
+- The reviewed resolution, the labels and their reasons are a dated comment above `CONFIG` in
+  `4_annotation.py`.
+- Two side checks, not part of the script: the SD of the cell lean score per sample (above), and the gene
+  overlap of the programs of the contrast at resolution 1.5. Programs on the same side share genes
+  (Jaccard of the gene sets 0.08 to 0.18 and 0.01 to 0.10, against 0.00 to 0.01 across the sides and a
+  median of 0.01 over all pairs of programs).
+- My reading of the contrast at resolution 1.5, not tested further: it is the correlation between programs
+  that count the same genes. It does not repeat in the halves, and the clusters of the null are split by
+  the same programs (Inflammatory response +0.44 against MYC targets -0.44 at resolution 1.0) with other
+  cells.
+- My reading of the LC effect, from the SD above: it follows from the per-program z-score in a sample
+  with many transcripts and is not a state of LC.
+
+### 3.6 Conclusion
+
+- Embedding and subtyping on the raw ratio grouped by the 46 programs recovers no program substate. The
+  tumor cells form one continuum ordered by the cell-wide lean, and the clusters are bands of it under
+  both corrections.
+- The result is stable: the bands repeat in both transcript halves, they are absent from the null, and
+  all five samples are in every band.
+- The bands follow cell geometry (nucleus share of the cell area) and not depth.
+- Nothing program-specific remains at the level of clusters: at most 0.08 SD beyond the lean.
+- This is the result the diagnosis predicts (1.3, 1.4). Summing the counts of a program cancels the
+  amount of expression, which carried the program clusters of the gene-level raw-ratio analysis. The
+  cell-wide lean is left, and the program-specific part is too small to form clusters.
+- Whether the lean is biology or cell geometry remains open (section 4).
+- The direct test of this conclusion at the level of the scores, without clustering, is in 3.7.
+
+### 3.7 Direct evidence: the program scores against the cell-wide lean
+
+Asked for by the advisor (2026-12-20): the UMAPs show only indirectly that a program score reflects the
+cell-wide lean. This step shows it with three panels per sample, for two score definitions (user): the
+ratio-based score of the embedding and the residual-based score with the gene baseline. No score with a
+cell baseline is included.
+
+**Scope.** BC, OC and CC, each on its own (the samples of the residual-based analysis); tumor cells with at
+least one nuclear transcript; the 46 primary programs; single cells. Nothing is clustered and no stress
+score is read.
+
+**Scores of program p in cell i** (C, N = cytoplasmic and nuclear transcripts summed over the genes of p):
+
+| Score | Definition |
+|---|---|
+| ratio | L = log2(C / N) with the raw-ratio rules, the score of the embedding (3.2). Its per-sample z-score is a linear change per program and leaves every correlation here unchanged; the depth correction is not applied |
+| residual | z = sum of (c - t pi_g) / sqrt(sum of t pi_g (1 - pi_g)) over the genes of p, with pi_g the cytoplasmic share of gene g over the cells of the sample; 0 without a transcript. The pooled program score of the gene-baseline task (`ncd_module_gene_baseline.md`) |
+
+**Panels.**
+
+1. Every program follows the lean. Spearman over the cells of the program score with two covariates:
+   - the nuclear share of the cell's transcripts over the coding genes outside the program, so that the
+     program does not enter its own covariate;
+   - the nucleus share of the cell area, which uses no transcript.
+   A score is positive towards the cytoplasm, so a program that follows the lean has a negative
+   correlation.
+2. All programs look alike. Pearson correlation of the scores between every pair of programs (46 x 46),
+   in the data and in one draw of the count-preserving null (every (cell, gene) pair keeps its
+   transcripts; their compartments are drawn with pi_g). The null removes the lean and keeps what two
+   programs share by counting the same genes.
+3. What is reproducible beyond the lean. The transcripts are split into two halves A and B. Per program:
+   - total: the correlation of the score between the halves, which is what is reproducible in one cell;
+   - through the lean: cov(s_A, l_B) cov(s_B, l_A) / cov(l_A, l_B) / (sd(s_A) sd(s_B)), where l is the
+     same score computed on all coding genes outside the program in that half;
+   - beyond the lean: total minus the part through the lean.
+   s_A and l_B share neither a gene nor a transcript, so their counting noise is independent. Using the
+   two lean estimates avoids the bias of a regression on one noisy estimate. The decomposition is linear;
+   a part of the lean that is not linear in l counts as "beyond".
+   - Control: the same decomposition on counts simulated with a cell-wide lean and nothing else (every
+     pair keeps its transcripts; compartments drawn with expit(logit pi_g + a_i), a_i from the cell's
+     cytoplasmic share against the share expected from its genes). Its "beyond" is what the method
+     returns when nothing is there. The control is my addition to the three panels agreed with the user;
+     without it a small positive value could not be read.
+
+**Code and output.** `code/3_ncd/diagnostic/5_lean_evidence.py` (local, 2 min; reads the
+counts, `programs.gmt`, and for one check the scores stored by the gene-baseline task).
+
+```
+output/3_ncd/diagnostic/5_lean_evidence/
+  <sample>/summary.png                          the three panels in one figure
+  <sample>/1_correlation_with_lean.png, .csv    panel 1
+  <sample>/2_program_correlation.png            panel 2 (both scores, data and null)
+  <sample>/2_program_correlation_<score>_<data|null>.csv
+  <sample>/3_split_half.png, .csv               panel 3 with the control
+  summary.csv, summary.txt                      one row per sample and score
+```
+
+**Checks.** The pooled counts equal those of the embedding (`set_utils.sample_counts`) in the three
+samples. The residual z equals the z stored by the gene-baseline task (`1_scores/<sample>_scores.npz`;
+largest difference 1e-6).
+
+**Results** (`summary.csv`; ratio / residual):
+
+| | BC | OC | CC |
+|---|---|---|---|
+| Cells | 97,480 | 155,852 | 212,479 |
+| Panel 1: median Spearman with the nuclear share (other genes) | -0.60 / -0.60 | -0.58 / -0.58 | -0.46 / -0.48 |
+| Panel 1: weakest program | -0.46 / -0.45 | -0.39 / -0.40 | -0.32 / -0.34 |
+| Panel 1: strongest program | -0.81 / -0.79 | -0.81 / -0.79 | -0.64 / -0.65 |
+| Panel 1: median Spearman with the nucleus share of the cell area | -0.53 / -0.53 | -0.48 / -0.48 | -0.43 / -0.45 |
+| Panel 2: median r between two programs, data | 0.40 / 0.45 | 0.37 / 0.43 | 0.25 / 0.32 |
+| Panel 2: smallest r between two programs, data | 0.22 / 0.25 | 0.19 / 0.23 | 0.12 / 0.16 |
+| Panel 2: median r between two programs, null | 0.02 / 0.02 | 0.02 / 0.02 | 0.02 / 0.02 |
+| Panel 2: median r, pairs without a shared gene, data | 0.34 / 0.39 | 0.34 / 0.39 | 0.19 / 0.25 |
+| Panel 2: median r, pairs without a shared gene, null | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
+| Panel 3: median split-half correlation, total | 0.28 / 0.34 | 0.23 / 0.30 | 0.18 / 0.24 |
+| Panel 3: median part beyond the lean | 0.050 / 0.053 | 0.027 / 0.029 | 0.048 / 0.053 |
+| Panel 3: largest part beyond the lean (program) | 0.067 (EMT) / 0.091 (E2F targets) | 0.051 (EMT) / 0.074 (EMT) | 0.064 (Fatty acid metabolism) / 0.089 (EMT) |
+| Panel 3: median share of the reproducible correlation through the lean | 82 % / 84 % | 88 % / 90 % | 74 % / 78 % |
+| Panel 3: lowest share over the programs | 67 % / 69 % | 73 % / 72 % | 53 % / 61 % |
+| Panel 3: control, median part beyond the lean | 0.012 / 0.006 | 0.005 / 0.004 | 0.012 / 0.008 |
+| Panel 3: split-half correlation of the lean itself (median) | 0.94 / 0.94 | 0.93 / 0.94 | 0.86 / 0.88 |
+
+- Panel 1. All 46 programs correlate negatively with the nuclear share in every sample and under both
+  scores. How strongly a program follows the lean is set by its number of transcripts: over the 46
+  programs, the Spearman correlation between the two is -0.99 in each sample (ratio score). The strongest
+  programs are Translation, MYC targets and ER stress; the weakest include Cholesterol homeostasis and DNA
+  repair. The correlations with
+  the nucleus share of the cell area are slightly weaker and have the same pattern.
+- Panel 2. Every pair of programs is positively correlated in the data (1,035 of 1,035 pairs). In the
+  null the correlation is 0.00 for pairs without a shared gene and 0.03 to 0.04 for pairs that share
+  genes. The first principal component of the correlation matrix holds 28 to 48 % of the variance in the
+  data and 7 to 8 % in the null.
+- Panel 3. Of what is reproducible in a program score in one cell, 74 to 90 % (median over the programs)
+  goes through the cell-wide lean. The part beyond the lean is 0.03 to 0.05 in correlation units (largest
+  program 0.09). It is above the control in all 46 programs, in every sample and under both scores, so it
+  is not zero.
+- The two scores give the same picture. The residual-based score is slightly more reproducible, and its
+  part beyond the lean is the same size.
+
+**Reading.**
+
+- A program score, whether ratio-based or residual-based, is mostly a noisy measurement of the cell-wide
+  lean. The programs are not distinguishable by it: they all move together, and they differ mainly in how
+  precisely they measure the lean, which follows their number of transcripts.
+- A reproducible part beyond the lean exists but is small: a correlation of 0.03 to 0.05 between two
+  halves of the same cell. This is the reason no program forms a cluster in the embedding (3.5).
+- What the part beyond the lean is has not been tested. It can be program-specific localisation, an
+  effect shared by a group of genes larger than one program, or a part of the lean that is not linear.
+  For the ratio score it also includes which genes of the program a cell expresses; the residual score
+  removes that through the gene baseline and shows a part of the same size.
+- The gene baseline does not change the conclusion: aggregation over the genes of a program yields the
+  cell-wide lean under both definitions.
 
 ## 4. Open points
 
-- Section 3: the embedding has to be run on HGCC (user), then the annotation and its audit.
-- The diagnostic check of section 2 is complete and audited. What follows from it is the advisor's decision
-  (the user reports back).
+- The diagnostic work (sections 2 and 3) is complete and audited. What follows from it is the advisor's
+  decision (the user reports back). The user's plan (2026-12-20): close this issue and move to new NCD
+  frameworks (`subcellular_framework_brainstorm.md`).
 - Predictions 3 and 4 of 1.7 are not tested.
+- What the small reproducible part of a program score beyond the lean is (3.7) has not been tested.
 - Whether the cell-wide lean of the strongly expressing cells is biology or cell geometry is open
   (`ncd_module_gene_baseline.md`, section 14).
 - The cell-baseline task of the NCD module analysis and the frameworks F1 to F3 of
@@ -781,3 +1101,17 @@ Not available yet.
 - 2026-12-20: scripts of section 3 audited (no error, two cleanups without effect); 3.2 extended to the
   full procedure of the embedding; stated that the 46 programs come from the whole panel (2251 genes), not
   from the 500 target genes (354 of them are in a program).
+- 2026-12-20: section 3 completed. The embedding was run on HGCC (8 tasks) and pulled. `4_annotation.py`
+  written; initial run, audit, final run. Resolution 1.0 for both corrections (the rule's 1.5 for depth
+  overridden); 7 lean bands under zscore and 6 under depth, no program-marked cluster. Results in 3.5,
+  conclusion in 3.6, recap point 6 added.
+- 2026-12-20: second audit of the annotation step. One correction in `4_annotation.py` (chance value of
+  an overlap taken over all five resolutions; no flag, label or resolution changed), three cleanups, final
+  rerun. The band tables of 3.5 regenerated from the output; chance ranges in 3.2 and 3.5 updated.
+- 2026-12-20: section 3.7 added (advisor's question; scope by the user): direct evidence in BC, OC and CC
+  for the ratio-based and the residual-based program score, three panels per sample
+  (`5_lean_evidence.py`): correlation with the nuclear share, correlation between programs against the
+  null, split-half correlation and its part beyond the lean, with a simulated lean-only control (my
+  addition). Result: the program scores are mostly the cell-wide lean under both definitions; a small part
+  beyond it remains. Recap point 7 added.
+- 2026-12-25: project folder reorganised around NCD (user). `code/1_exploration/` is now `code/3_ncd/` and `output/1_exploration/` is now `output/3_ncd/`, one subfolder per analysis; the paths in this document are updated, the earlier Log entries keep the paths of their time. Old-to-new path map: `plans/README.md`.

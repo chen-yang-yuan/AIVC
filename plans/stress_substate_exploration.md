@@ -1,4 +1,4 @@
-# Tumor stress vs target-gene substates (`code/1_exploration/1_cytoplasmic/`)
+# Tumor stress vs target-gene substates (`code/3_ncd/expression/`)
 
 Current as of 2026-11-14. Design (2026-11-07), first run (2026-11-08), the revised run after the user's review
 (2026-11-08: two gene-list variants and two correspondence approaches as peers, outputs split into
@@ -43,7 +43,7 @@ than assume it; either outcome of question 2 is recorded.
 
 Refinements in this analysis:
 
-- Five samples, pooled thresholds, every score and group written to a CSV (`output/1_exploration/stress/
+- Five samples, pooled thresholds, every score and group written to a CSV (`output/3_ncd/expression/stress/
   stress_axes/stress_scores.csv`), not only into an h5ad. The old notebook cannot be re-run as it stands (the BC ssGSEA file
   changed shape), so the scores are recomputed, not read from the old object.
 - Crowding over all cells of the tissue (the old code fitted the neighbour search on tumor cells only, despite
@@ -168,8 +168,8 @@ Both labellings exist for the same pooled cells:
 
 | Labelling | Source | Granularity |
 |---|---|---|
-| Cytoplasmic | `output/1_exploration/pooled_sample_corrected/annotation/cell_subtypes_pooled.csv` | 16 Louvain clusters, 11 program labels |
-| Nuclear | `output/1_exploration/pooled_sample_corrected_nuclear/annotation/cell_subtypes_pooled.csv` | 21 Louvain clusters, 12 program labels |
+| Cytoplasmic | `output/3_ncd/expression/pooled_sample_corrected/annotation/cell_subtypes_pooled.csv` | 16 Louvain clusters, 11 program labels |
+| Nuclear | `output/3_ncd/expression/pooled_sample_corrected_nuclear/annotation/cell_subtypes_pooled.csv` | 21 Louvain clusters, 12 program labels |
 
 Per-cell program scores (23 `score_*` columns per compartment) come from `characteristics/cell_annotations_
 {cytoplasmic,nuclear}.csv`; the 50 sample-corrected PCs and the 30-NN expression graphs from the two embedded
@@ -230,7 +230,7 @@ on 2026-11-08 and the two rule-based labellings are kept apart, for these reason
 5. *Limitation.* The rule assigns one stress per cell, so cells under several stresses are under-represented.
    The composite scores are saved per cell in `stress_subtypes.csv` for any multi-label reading.
 
-## 5. Analyses and results (streamlined run 2026-11-08, `6_stress_substates.ipynb`, `output/1_exploration/stress/`)
+## 5. Analyses and results (streamlined run 2026-11-08, `6_stress_substates.ipynb`, `output/3_ncd/expression/stress/`)
 
 Everything runs on the pooled cells with spatial block bootstrap (200 um tiles within sample, B = 100) for every
 CI and block folds for every cross-validation. 28 axes: 20 expression-free (`env`), 5 canonical signature scores
@@ -498,28 +498,28 @@ related to stress" is supported as a counts-plus-localisation effect until the t
 
 ## 8. Implementation (streamlined 2026-11-08)
 
-- `code/1_exploration/1_cytoplasmic/stress_utils.py`: axes catalogue (`AXES`, `axis_set`: env / signature / other), reference
+- `code/3_ncd/expression/stress_utils.py`: axes catalogue (`AXES`, `axis_set`: env / signature / other), reference
   sets, label-based axes (`label_axes`), Gaussian kernels (`kernel_score`, `kernel_axes`), expression axes
   (`expression_axes`, canonical lists), granule axes, pooled groups and blocks; composite stress scores and the
   two stress labellings (`COMPOSITES_ENV`, `COMPOSITES_EXPR`, `composite_scores`, `dominant_archetype`);
   analysis helpers (R2 beyond sample, epsilon2, Cramer's V, AMI incl. from a contingency table, log2 OR pooled /
   Mantel-Haenszel, label-vs-label enrichment with block-bootstrap CIs (`label_correspondence`), ridge
   out-of-fold predictions, within-sample standardisation, Moran's I, Spearman matrices).
-- `code/1_exploration/1_cytoplasmic/stress_figures.py`: the figure helpers (spatial maps, boxplots in physical units, stacked
+- `code/3_ncd/expression/stress_figures.py`: the figure helpers (spatial maps, boxplots in physical units, stacked
   group shares, dot plot without grid, enrichment heatmaps with cell counts, composition bars, forest plot,
   paired bars, Sankey-style alluvial flows between labellings (`alluvial_figure`: matplotlib node bars and
   Bezier ribbons, ribbon width = cells, highlighted ribbons opaque)); substate colours from `subtype_utils.LABEL_COLORS`, a fixed palette for the stress subtypes.
   The "reproducible" flag (|log2 OR or log2 enrichment| > 0.5, block-bootstrap CI excluding 0, same sign in >= 3
   of 5 samples) is a table column and the selection rule of the forest plot; it is no longer drawn as dots on
   the heatmaps.
-- `code/1_exploration/1_cytoplasmic/6_stress_substates.ipynb` (local, AIVC-env;
+- `code/3_ncd/expression/6_stress_substates.ipynb` (local, AIVC-env;
   executed with `jupyter nbconvert --execute --inplace`, about 1 h). The output folder is emptied at the start
   of a run; the per-cell stress table is the one file carried over (`REBUILD = True` recomputes it, about 5 min;
   retired minus-634 columns are dropped from the cache on load). Parts: 1 stress table and per-sample summary;
   1b composites, stress labellings, environment x response cross-tab; 2 join with labellings, program scores,
   PCs, graphs; 3 per-compartment analysis and figures; 4 comparison; 5 summaries. An environment variable
   `STRESS_SMOKE=<folder>` runs a 40k-cell development subsample into that folder.
-- Output layout `output/1_exploration/stress/`:
+- Output layout `output/3_ncd/expression/stress/`:
   - `stress_axes/`: `stress_scores.csv` (one row per pooled cell: 28 raw axes, their pooled z and groups, the
     spatial block, coordinates, and three supplementary columns that are not axes: `endothelial_n50`,
     `immune_dist`, `nontumor_n100`),
@@ -552,7 +552,7 @@ related to stress" is supported as a counts-plus-localisation effect until the t
 - Why nuclear expression of the target genes predicts SG marker expression and granule burden better than
   cytoplasmic expression (nuclear retention of long SG-marker transcripts?).
 - H&E morphology axis for OC (the only sample with H&E).
-- Monotonic and oscillatory stress of `plans/AIVC_plan.md` §4.2 remain undefined: the data have no vessel-flow or
+- Monotonic and oscillatory stress of `plans/aivc_model/AIVC_plan.md` §4.2 remain undefined: the data have no vessel-flow or
   directional-force proxy.
 - Label transfer of the BC/OC/CC fine labels to LC and Prostate (one annotation route for all five samples) if
   the immune axes are used further; the label-free kernels currently cover the gap.
@@ -620,3 +620,4 @@ related to stress" is supported as a counts-plus-localisation effect until the t
 - 2026-11-21 (found in step 6 of the NCD ratio analysis): the block bootstrap of this analysis pools the samples
   (`stress_utils.block_resample`, see §5). Code and results are unchanged; whether to correct it and rerun the
   notebook is open. The NCD analysis uses its own resampling within sample.
+- 2026-12-25: project folder reorganised around NCD (user). `code/1_exploration/` is now `code/3_ncd/` and `output/1_exploration/` is now `output/3_ncd/`, one subfolder per analysis; the paths in this document are updated, the earlier Log entries keep the paths of their time. Old-to-new path map: `plans/README.md`. Code now in `code/3_ncd/expression/` (was `1_cytoplasmic/`), outputs in `output/3_ncd/expression/stress/`.

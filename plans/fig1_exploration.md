@@ -16,8 +16,8 @@ Last updated: 2026-11-14 (results as of the full run of 2026-09-27).
 
 ## 2. Implementation
 
-Code: `code/2_exploration/` (execution order and file inventory in its `README.md`). Outputs:
-`output/2_exploration/<dataset>/` (tables, `fig/`), `output/2_exploration/cross_sample/`; development runs on a
+Code: `code/3_ncd/fig1/` (execution order and file inventory in its `README.md`). Outputs:
+`output/3_ncd/fig1/<dataset>/` (tables, `fig/`), `output/3_ncd/fig1/cross_sample/`; development runs on a
 20k-cell subsample go to `<dataset>_quick/`.
 
 - Light steps (0 QC, 1 compartment statistics, 2 concordance, 5 controls, 8-light pathways, 9 candidates,
@@ -135,7 +135,7 @@ reference) to estimate agreement on LC/Prostate/Skin and non-epithelial contamin
 
 - 2026-09-27: full run complete on all six datasets (heavy steps on HGCC, all kept tumor cells; light steps and
   figures locally; notebook executed end to end without errors). All tables and figures are under
-  `output/2_exploration/<ds>/` and `output/2_exploration/cross_sample/` (`decision_summary.csv` is the one-page view).
+  `output/3_ncd/fig1/<ds>/` and `output/3_ncd/fig1/cross_sample/` (`decision_summary.csv` is the one-page view).
   Interpretation and recommendations in section 5.3; nothing is locked yet.
 
 ## 5. Results (full run, 2026-09-27)
@@ -256,3 +256,4 @@ reference) to estimate agreement on LC/Prostate/Skin and non-epithelial contamin
 - **2026-11-14** — Document brought up to date in the audit of the exploratory stage: open items that the full
   run completed removed from section 6; the ~40-gene list of 5.3 marked as superseded by the 634-gene target set
   of the subtype exploration as the working set; Log put in chronological order. No result changed.
+- 2026-12-25: project folder reorganised around NCD (user). `code/1_exploration/` is now `code/3_ncd/` and `output/1_exploration/` is now `output/3_ncd/`, one subfolder per analysis; the paths in this document are updated, the earlier Log entries keep the paths of their time. Old-to-new path map: `plans/README.md`. Code now in `code/3_ncd/fig1/` (was `code/2_exploration/`), outputs in `output/3_ncd/fig1/`; kept active as a reference for the design of the NCD score.

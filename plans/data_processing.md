@@ -8,7 +8,7 @@ Last updated: 2026-11-14.
   produced, measurements that inform decisions, known issues, and planned changes.
 - It reflects the latest state only. On update, rewrite affected sections and delete stale content; record locked
   decisions and notable updates in the **Log** (section 7).
-- Background, data inventory, and model design live in `plans/AIVC_plan.md`.
+- Background, data inventory, and model design live in `plans/aivc_model/AIVC_plan.md`.
 
 ## 2. Current pipeline
 
@@ -20,7 +20,7 @@ Last updated: 2026-11-14.
   (stress, translation, RNA processing, proteostasis keywords), restricted to the panel, ≥50 overlapping genes,
   Jaccard-deduplicated at 0.5 (the message text says 0.7); 106 sets (31 Hallmark, 33 Reactome, 42 GO-BP). Also writes
   `filtered_pathways_{hallmark,reactome,gobp}.csv`. `hallmark_pathways_filtered.gmt` (the 31 Hallmark sets alone) is a
-  legacy file whose writing code is commented out in the script; it is still read by `code/1_exploration/`
+  legacy file whose writing code is commented out in the script; it is still read by `code/3_ncd/`
   (`subtype_utils.py`, the stress notebook).
 - `hallmark_pathways_test.R` → `test_filtered_pathways_*_<dataset>.csv`: same idea with panel = top-100
   granule-detected genes per dataset and lower overlap thresholds. Exploratory; outputs are untracked.
@@ -54,7 +54,7 @@ Last updated: 2026-11-14.
 4. `4_ssGSEA_SG.ipynb` — aggregate granule counts per cell → `SG_expression_matrix.npz`; ssGSEA on cells passing
    `min_total_counts` / `min_nnz_genes`, zeros elsewhere → `ssgsea_hallmark_sg.parquet`.
 5. `5_score.ipynb` — on merged tumor cells: granule counts and the three score tables into `obs` (prefixes
-   `nuclear_`, `cytoplasmic_`, `sg_`); stress scores and binary subtypes (definitions in `AIVC_plan.md` §4.2);
+   `nuclear_`, `cytoplasmic_`, `sg_`); stress scores and binary subtypes (definitions in `aivc_model/AIVC_plan.md` §4.2);
    correlations; write `merged_data/adata_tumor_scored.h5ad`.
 - `plot_SG_markers.R` — in-cytoplasm ratio vs SG fraction; SG-marker vs non-marker boxplots with t-tests.
 
@@ -95,7 +95,7 @@ From `code/test/SG_vs_nuclei.ipynb` (gitignored; thr 0.4 granules):
 
 Interpretation: the mcDETECT granule signal is sparse and zero-dominated, while cytoplasmic expression exists for
 every cell and carries most of the granule-associated signal. This feeds the outcome-variable decision in
-`AIVC_plan.md` §4.3.
+`aivc_model/AIVC_plan.md` §4.3.
 
 ## 5. Known issues
 
@@ -112,8 +112,8 @@ every cell and carries most of the granule-associated signal. This feeds the out
 - `adata_embedded.h5ad` does not exist on disk, though §2 lists it as a product of `3_embedding.py`.
 - `cell_type_merged` carries only 9-16 of the 18 categories per dataset (BC 16, OC 15, CC 15, LC 15, Prostate 9,
   Skin 10). Any per-dataset code that derives a cell-type vocabulary from `.cat.categories` will misalign columns
-  across datasets; use a hard-coded union (`CELL_TYPES_18` in `code/2_exploration/config.py`; `known_types` in
-  `code/1_exploration/subtype_utils.py`).
+  across datasets; use a hard-coded union (`CELL_TYPES_18` in `code/3_ncd/fig1/config.py`; `known_types` in
+  `code/3_ncd/subtype_utils.py`).
 - `nucleus_area` is NaN for cells segmented without a nucleus (1.5-8% of tumor cells; in the five carcinoma
   samples BC 4.6 %, OC 2.7 %, CC 4.0 %, LC 3.5 %, Prostate 8.2 %); such cells have a degenerate
   nuclear/cytoplasmic split: every transcript is cytoplasmic and the nuclear count is 0 for every gene. The NCD
@@ -124,11 +124,11 @@ every cell and carries most of the granule-associated signal. This feeds the out
   and below the nucleus counts as nuclear. Per tumor cell the nuclear share of the counts follows the nucleus
   share of the cell area (correlation 0.81 to 0.89 by sample).
 - The compartment matrices of the five carcinoma samples were rebuilt from `raw_data/transcripts.parquet` on
-  2026-11-18 (`code/1_exploration/2_ncd/shared/check_upstream.py`): identical in every entry; with Q20 the sum
+  2026-11-18 (`code/3_ncd/shared/check_upstream.py`): identical in every entry; with Q20 the sum
   of the two matrices equals `adata.X`. 10 to 17 % of the tumor-cell transcripts are below Q20, equally in both
   compartments. Details: `plans/ncd_pseudo_ratio_exploration.md` §10.8.
 - `data/_utils/gene_biotype.csv` (2026-11-18): Ensembl biotype of the 5001 panel genes (release 116, through
-  mygene.info; `code/1_exploration/2_ncd/shared/gene_biotype.py`). 4972 are protein-coding; 26 long non-coding RNAs,
+  mygene.info; `code/3_ncd/shared/gene_biotype.py`). 4972 are protein-coding; 26 long non-coding RNAs,
   IGHE, TRDC and CBSL are not. The NCD ratio analysis uses the protein-coding genes only; earlier stages used all.
 - The compartment matrices are built from all decoded transcripts: `1_clean` drops the raw `qv` column, so the
   QV >= 20 filter that 10x applies to `cell_feature_matrix.h5` is not applied to `nuclear/cytoplasmic_expression_matrix`.
@@ -140,14 +140,14 @@ every cell and carries most of the granule-associated signal. This feeds the out
 
 ## 6. Planned changes
 
-Pending the outcome-variable decision (`AIVC_plan.md` §4.3 and the Tracker; the exploratory analyses that inform
+Pending the outcome-variable decision (`aivc_model/AIVC_plan.md` §4.3 and the Tracker; the exploratory analyses that inform
 it are complete, see `plans/subtype_exploration.md` and `plans/stress_substate_exploration.md`):
 1. Build the outcome tables of the chosen definition (current candidate: sample-relative cytoplasmic activity of
    the 634 target genes and substate programs).
 2. Revise `code/2_outcome/` accordingly; if granule construction is dropped, demote `3_detection` and
    `4_ssGSEA_SG` and make compartment-level outcomes the primary product.
 3. Clean up the known issues above once the outcome pipeline is settled.
-4. Move the stress axes of the exploration (`code/1_exploration/1_cytoplasmic/stress_utils.py`, 28 axes) into `code/2_outcome/`
+4. Move the stress axes of the exploration (`code/3_ncd/expression/stress_utils.py`, 28 axes) into `code/2_outcome/`
    if they are adopted; monotonic and oscillatory stress remain undefined.
 5. Ingest the Linghua and NC-paper datasets; settle the gene-panel strategy across panels.
 
@@ -167,3 +167,4 @@ it are complete, see `plans/subtype_exploration.md` and `plans/stress_substate_e
 - **2026-11-18** — Compartment matrices audited against the raw transcripts for the five carcinoma samples
   (identical; Q20 sum equals `adata.X`). Known issues extended: share of tumor cells without a nucleus per
   sample, the 2D nucleus outline, the measured share of transcripts below Q20. No pipeline changes.
+- **2026-12-25** — Project folder reorganised around NCD (user). `code/1_exploration/` is now `code/3_ncd/` and `output/1_exploration/` is now `output/3_ncd/`, one subfolder per analysis; the paths in this document are updated, the earlier Log entries keep the paths of their time. Old-to-new path map: `plans/README.md`.

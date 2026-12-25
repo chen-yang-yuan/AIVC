@@ -1,5 +1,5 @@
 # ============================
-# AIVC Makefile
+# AIVC Makefile (project: nucleocytoplasmic discordance, NCD)
 # ============================
 
 .DEFAULT_GOAL := push
@@ -64,7 +64,7 @@ REMOTE_OUT  := $(HGCC_BASE)/output
 RSYNC_COMMON := -avh --progress
 RSYNC_FAST := $(RSYNC_COMMON) --partial --inplace
 # Pulls of output/ never replace a local file that is newer than the HGCC copy: the pooled notebooks of
-# code/1_exploration rewrite their embedded .h5ad in place with the subtype labels, and a plain pull restored the
+# code/3_ncd rewrite their embedded .h5ad in place with the subtype labels, and a plain pull restored the
 # HGCC original over such a file (2026-11-03). A re-run on HGCC (newer there) still replaces the local copy.
 RSYNC_PULL := $(RSYNC_FAST) --update
 
@@ -93,8 +93,8 @@ out-pull:
 	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)"/ \
 	  "$(LOCAL_OUT)"/
 
-# Push the cytoplasm-enriched gene sets (output/1_exploration/enrichment, from 1_enrichment.ipynb) -> HGCC
-ENRICH_SUBDIR := 1_exploration/enrichment
+# Push the cytoplasm-enriched gene sets (output/3_ncd/expression/enrichment, from 1_enrichment.ipynb) -> HGCC
+ENRICH_SUBDIR := 3_ncd/expression/enrichment
 enrich-push:
 	@ssh $(HGCC_USER)@$(HGCC_HOST) "mkdir -p '$(REMOTE_OUT)/$(ENRICH_SUBDIR)'"
 	rsync $(RSYNC_FAST) \
@@ -106,11 +106,11 @@ enrich-push-dry:
 	  "$(LOCAL_OUT)/$(ENRICH_SUBDIR)"/ \
 	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(ENRICH_SUBDIR)"/
 
-# NCD analysis with the pseudo-count ratio, step 4 (code/1_exploration/2_ncd/pseudo_ratio/4_embedding.sh).
+# NCD analysis with the pseudo-count ratio, step 4 (code/3_ncd/pseudo_ratio/4_embedding.sh).
 # ncd-push: the gene lists the HGCC job needs (shared/1_filter/ and pseudo_ratio/3_audit/) -> HGCC.
-# ncd-pull: the results of the job, output/1_exploration/ncd/pseudo_ratio/4_embedding/ -> local (local files that are
+# ncd-pull: the results of the job, output/3_ncd/pseudo_ratio/4_embedding/ -> local (local files that are
 #           newer than the HGCC copy are kept).
-NCD_SUBDIR := 1_exploration/ncd
+NCD_SUBDIR := 3_ncd
 NCD_SCORE := pseudo_ratio
 NCD_PUSH_FILTER := --include='/shared/' --include='/shared/1_filter/' --include='/shared/1_filter/filtered_genes.npy' \
                    --include='/$(NCD_SCORE)/' --include='/$(NCD_SCORE)/3_audit/' \
@@ -139,9 +139,9 @@ ncd-pull-dry:
 	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_SCORE)/4_embedding"/ \
 	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_SCORE)/4_embedding"/
 
-# NCD analysis with the raw ratio, step 4R (code/1_exploration/2_ncd/raw_ratio/4_embedding.sh).
+# NCD analysis with the raw ratio, step 4R (code/3_ncd/raw_ratio/4_embedding.sh).
 # ncd-raw-push: the gene lists the HGCC job needs (shared/1_filter/ and raw_ratio/3_audit/) -> HGCC.
-# ncd-raw-pull: the results of the job, output/1_exploration/ncd/raw_ratio/4_embedding/ -> local (local files that
+# ncd-raw-pull: the results of the job, output/3_ncd/raw_ratio/4_embedding/ -> local (local files that
 #               are newer than the HGCC copy are kept).
 NCD_RAW := raw_ratio
 NCD_RAW_PUSH_FILTER := --include='/shared/' --include='/shared/1_filter/' --include='/shared/1_filter/filtered_genes.npy' \
@@ -169,10 +169,10 @@ ncd-raw-pull-dry:
 	  $(HGCC_USER)@$(HGCC_HOST):"$(REMOTE_OUT)/$(NCD_SUBDIR)/$(NCD_RAW)/4_embedding"/ \
 	  "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_RAW)/4_embedding"/
 
-# Residual-based NCD analysis (code/1_exploration/2_ncd/module/), steps computed on HGCC.
-# ncd-module-push: the program list the jobs read, output/1_exploration/ncd/pathway/0_programs/programs.gmt -> HGCC.
+# Residual-based NCD analysis (code/3_ncd/module/), steps computed on HGCC.
+# ncd-module-push: the program list the jobs read, output/3_ncd/pathway/0_programs/programs.gmt -> HGCC.
 # ncd-module-pull: the parts written by the jobs of the two tasks,
-#                  output/1_exploration/ncd/module/{gene_baseline,cell_baseline}/**/parts/ -> local (local files that
+#                  output/3_ncd/module/{gene_baseline,cell_baseline}/**/parts/ -> local (local files that
 #                  are newer than the HGCC copy are kept). Nothing else is transferred; the folders of the first
 #                  version on HGCC (archived locally in old/) are not touched.
 NCD_MODULE := module
@@ -207,9 +207,9 @@ ncd-module-pull-dry:
 	    "$(LOCAL_OUT)/$(NCD_SUBDIR)/$(NCD_MODULE)/$$t"/ || true; \
 	done
 
-# NCD diagnostic check, last step (code/1_exploration/2_ncd/diagnostic/3_embedding.sh): embedding on the raw ratio
+# NCD diagnostic check, last step (code/3_ncd/diagnostic/3_embedding.sh): embedding on the raw ratio
 # of gene programs. The job reads the program list sent by ncd-module-push.
-# ncd-diagnostic-pull: the results of the job, output/1_exploration/ncd/diagnostic/3_embedding/ -> local (local
+# ncd-diagnostic-pull: the results of the job, output/3_ncd/diagnostic/3_embedding/ -> local (local
 #                      files that are newer than the HGCC copy are kept).
 NCD_DIAG_EMB := diagnostic/3_embedding
 ncd-diagnostic-pull:
